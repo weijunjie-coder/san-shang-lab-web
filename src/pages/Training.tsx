@@ -25,13 +25,6 @@ export default function Training() {
         title="情境训练"
       />
 
-      <div className="training-overview">
-        <div className="overview-leaf"><Footprints size={23} /></div>
-        <div>
-          <strong>共 {TRAINING_ITEMS.length * 8} 个场景</strong>
-        </div>
-      </div>
-
       {TRAINING_SECTIONS.map((section) => {
         const theme = SECTION_MAP[section.key as SectionKey];
         const items = TRAINING_ITEMS.filter((t) => t.section === section.key);
@@ -48,6 +41,7 @@ export default function Training() {
                 const mode = MODE_META[item.mode];
                 const Icon = mode.icon;
                 const records = state.practice.filter((p) => p.dim === item.key);
+                const sceneCount = item.scenes.length + (state.customScenes?.[item.key]?.length || 0);
                 const avg = records.length ? Math.round(records.reduce((sum, r) => sum + r.evaluation.score, 0) / records.length) : 0;
                 return (
                   <Link key={item.key} to={`/train/${item.key}`} className="train-card">
@@ -63,7 +57,7 @@ export default function Training() {
                       {records.length ? (
                         <span className="train-progress">已练 {records.length} 次 <i /> 平均 {avg} 分</span>
                       ) : (
-                        <span className="train-progress">8 个情境</span>
+                        <span className="train-progress">{sceneCount} 个情境</span>
                       )}
                       <ArrowRight size={16} />
                     </div>

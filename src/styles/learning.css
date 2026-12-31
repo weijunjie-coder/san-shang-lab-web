@@ -7,6 +7,9 @@
 .result-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex-shrink: 0; }
 .export-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .export-error { color: #b65e55; font-size: 0.72rem; }
+.paper-export-actions .btn { background: color-mix(in srgb, var(--card) 72%, transparent); }
+.paper-run-toolbar { display: flex; justify-content: flex-end; margin: -4px 0 10px; }
+.paper-result-export { display: flex; justify-content: flex-end; margin: -6px 0 14px; }
 
 .result-hero {
   display: flex; align-items: center; justify-content: space-between; gap: 22px;
@@ -138,11 +141,6 @@
 /* ═════════════════════════════
    Training catalogue
    ═════════════════════════════ */
-.training-overview { display: flex; align-items: center; gap: 13px; margin-bottom: 27px; padding: 15px 19px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(110deg, color-mix(in srgb, var(--brand-soft) 60%, var(--card)), var(--card)); }
-.overview-leaf { width: 43px; height: 43px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px; color: var(--brand); background: var(--card); box-shadow: var(--shadow-soft); }
-.training-overview > div:last-child { display: flex; flex-direction: column; line-height: 1.45; }
-.training-overview strong { font-family: var(--font-serif); font-size: 0.98rem; }
-.training-overview span { color: var(--ink-3); font-size: 0.72rem; }
 .train-section { margin-bottom: 32px; }
 .train-section-number { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; border-radius: 15px; color: color-mix(in srgb, var(--sec) 56%, var(--ink)); background: color-mix(in srgb, var(--sec) 12%, var(--card)); font-family: var(--font-serif); font-size: 1.04rem; font-weight: 700; }
 .train-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -271,3 +269,24 @@
 .model-reason { margin-top: 13px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .model-reason strong { display: block; margin-bottom: 4px; color: var(--ink-3); font-size: 0.72rem; font-weight: 600; }
 .model-reason p { margin: 0; color: var(--ink-2); font-size: 0.83rem; line-height: 1.8; }
+
+/* 自定义训练情境：添加、删除与通用封面 */
+.scenes-heading-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.add-scene-btn { min-height: 34px; padding: 7px 11px; font-size: 0.73rem; }
+.scene-card-shell { position: relative; display: flex; min-width: 0; }
+.scene-card-shell > .scene-card { flex: 1; width: 100%; }
+.scene-custom-cover { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--butter) 22%, transparent) 0%, transparent 35%), linear-gradient(145deg, color-mix(in srgb, var(--sec) 17%, var(--card)), color-mix(in srgb, var(--sec-soft) 80%, var(--card))); }
+.scene-custom-cover span { color: color-mix(in srgb, var(--sec) 62%, var(--ink)); font-family: var(--font-serif); font-size: clamp(2rem, 4.6vw, 2.75rem); font-weight: 700; line-height: 1; letter-spacing: 0.08em; }
+.scene-custom-cover small { color: var(--ink-3); font-family: var(--font-sans); font-size: 0.56rem; font-weight: 700; letter-spacing: 0.18em; }
+.scene-custom-tag { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--sec) 12%, var(--card)); color: color-mix(in srgb, var(--sec) 60%, var(--ink)); font-family: var(--font-sans); font-size: 0.58rem; font-weight: 600; line-height: 1.7; vertical-align: middle; white-space: nowrap; }
+.scene-delete-btn { position: absolute; top: 11px; right: 11px; z-index: 4; display: inline-flex; align-items: center; gap: 3px; padding: 4px 8px; border: 1px solid rgba(107, 79, 58, 0.22); border-radius: 999px; background: var(--card); color: var(--ink-2); font: inherit; font-size: 0.63rem; font-weight: 600; line-height: 1.3; cursor: pointer; box-shadow: 0 4px 10px rgba(50, 40, 25, 0.12); }
+.scene-delete-btn:hover { border-color: #b45f57; color: #8f4038; }
+.scene-card-shell:hover .scene-delete-btn { transform: translateY(-4px); }
+.scene-delete-btn { transition: transform 0.22s ease, border-color 0.18s ease, color 0.18s ease; }
+.scene-add-error { margin: 8px 0 0; color: #8f4038; font-size: 0.75rem; line-height: 1.5; }
+html[data-theme="dark"] .scene-add-error { color: #f0b1a9; }
+.practice-source-note { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: -3px 2px 12px; color: var(--ink-3); font-size: 0.71rem; line-height: 1.5; }
+.practice-source-note .text-link { font-size: 0.71rem; }
+@media (max-width: 720px) {
+  .scenes-heading-actions { justify-content: flex-start; }
+}

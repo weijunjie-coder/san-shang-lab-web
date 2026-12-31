@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Info, Save } from 'lucide-react';
 import { FocusShell } from '../components/Layout';
+import PaperExportButtons from '../components/PaperExportButtons';
 import { ProgressBar } from '../components/UI';
 import { createId } from '../lib/helpers';
+import { paperExportFileName } from '../lib/paperExport';
 import { paletteStyle, quizPaletteAt } from '../lib/quizPalette';
 import { clearPaperDraft, evaluatePaperDraft, readPaperDraft, savePaperDraft } from '../lib/paper';
 import { useApp } from '../lib/storage';
@@ -95,6 +97,14 @@ export default function PaperRun() {
       count: evaluated.count,
       highlights: evaluated.highlights,
       summary: evaluated.summary,
+      // 自定义卷额外保存判分信息，结果页和导出报告据此显示分数
+      mode: evaluated.mode || draft.mode,
+      score: evaluated.score,
+      correctCount: evaluated.correctCount,
+      description: draft.description,
+      // 自定义卷保存题目和作答，结果页可导出带对错标记的试卷
+      questions: draft.mode === 'custom' ? draft.questions : undefined,
+      answers: draft.mode === 'custom' ? draft.answers : undefined,
     };
     addPaper(record);
     clearPaperDraft();
@@ -113,13 +123,23 @@ export default function PaperRun() {
   const palette = quizPaletteAt(draft.index, isDark);
 
   return (
-    <FocusShell title="自主练习卷" eyebrow={`${answeredCount} / ${total} 已答`} onClose={() => navigate('/builder')} className="quiz-theme-shell" style={paletteStyle(palette) as React.CSSProperties}>
+    <FocusShell title={draft.mode === 'custom' ? '描述出题' : '自主练习卷'} eyebrow={`${answeredCount} / ${total} 已答`} onClose={() => navigate('/builder')} className="quiz-theme-shell" style={paletteStyle(palette) as React.CSSProperties}>
       <div className="quiz-page paper-run-page">
         <div className="quiz-progress-row">
           <span className="quiz-count"><strong>{String(draft.index + 1).padStart(2, '0')}</strong><i>/ {String(total).padStart(2, '0')}</i></span>
           <div className="quiz-progress"><ProgressBar value={((draft.index + 1) / total) * 100} color={palette.groupDeep} /></div>
           <span className="quiz-time">约剩 {minutesLeft} 分钟</span>
         </div>
+
+        {/* 描述出题生成的自定义卷：答题前就可以导出 CSV 或 A4 试卷 PDF */}
+        {draft.mode === 'custom' && (
+          <div className="paper-run-toolbar">
+            <PaperExportButtons
+              paper={{ title: draft.title, description: draft.description, questions: draft.questions, answers: draft.answers }}
+              fileName={paperExportFileName(draft.title)}
+            />
+          </div>
+        )}
 
         <div className="quiz-layout">
           <main className="quiz-card paper-quiz-card">
@@ -156,7 +176,7 @@ export default function PaperRun() {
             <div className="quiz-actions">
               <button className="btn btn-ghost" onClick={() => goTo(draft.index - 1)} disabled={draft.index === 0}><ArrowLeft size={17} /> 上一题</button>
               <button className="btn btn-primary" onClick={next} disabled={!answer}>
-                {isLast ? '生成我的画像' : '下一题'} {isLast ? <CheckCircle2 size={17} /> : <ArrowRight size={17} />}
+                {isLast ? (draft.mode === 'custom' ? '查看得分' : '生成我的画像') : '下一题'} {isLast ? <CheckCircle2 size={17} /> : <ArrowRight size={17} />}
               </button>
             </div>
             <p className="quiz-save-state"><Save size={13} /> 已自动保存</p>

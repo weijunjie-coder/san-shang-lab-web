@@ -186,6 +186,12 @@ html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-ca
 html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+3) { background-color: var(--note-2); }
 html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+4) { background-color: var(--note-3); }
 html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+5) { background-color: var(--note-4); }
+/* 测评宫格：五色按 5 位循环错开，4 列布局里每一列纵向都不会连续同色 */
+html[data-style="journal"] .assess-grid > .assess-card:nth-child(5n+1) { background-color: var(--card); }
+html[data-style="journal"] .assess-grid > .assess-card:nth-child(5n+2) { background-color: var(--note-1); }
+html[data-style="journal"] .assess-grid > .assess-card:nth-child(5n+3) { background-color: var(--note-2); }
+html[data-style="journal"] .assess-grid > .assess-card:nth-child(5n+4) { background-color: var(--note-3); }
+html[data-style="journal"] .assess-grid > .assess-card:nth-child(5n+5) { background-color: var(--note-4); }
 
 /* 纸胶带：跨在卡片上沿，一半贴在「墙」上、一半压住「纸」，把便签粘到页面背景上。
    上探 8px 不压卡片文字；对应卡片取消 overflow:hidden，避免胶带被裁成半截。 */
@@ -301,6 +307,11 @@ html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .sc
 html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+3) { background-color: var(--note-2); }
 html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+4) { background-color: var(--note-3); }
 html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+5) { background-color: var(--note-4); }
+html[data-style="journal"][data-theme="dark"] .assess-grid > .assess-card:nth-child(5n+1) { background-color: var(--card); }
+html[data-style="journal"][data-theme="dark"] .assess-grid > .assess-card:nth-child(5n+2) { background-color: var(--note-1); }
+html[data-style="journal"][data-theme="dark"] .assess-grid > .assess-card:nth-child(5n+3) { background-color: var(--note-2); }
+html[data-style="journal"][data-theme="dark"] .assess-grid > .assess-card:nth-child(5n+4) { background-color: var(--note-3); }
+html[data-style="journal"][data-theme="dark"] .assess-grid > .assess-card:nth-child(5n+5) { background-color: var(--note-4); }
 html[data-style="journal"][data-theme="dark"] .scene-card {
   --ink: #eae0d0;
   --ink-2: #d2c4b0;
@@ -789,7 +800,7 @@ img { display: block; max-width: 100%; }
 .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(16, 30, 22, 0.47); backdrop-filter: blur(4px); }
 .modal-card { max-width: 100%; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow-float); animation: modalIn 0.22s ease both; }
 .modal-card:has(.modal-foot) { max-height: min(90vh, 760px); }
-@keyframes modalIn { from { opacity: 0; transform: translateY(9px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes modalIn { from { transform: translateY(9px) scale(0.985); } to { transform: none; } }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 21px 24px 12px; flex-shrink: 0; }
 .modal-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.28rem; }
 .modal-body { padding: 5px 24px 24px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

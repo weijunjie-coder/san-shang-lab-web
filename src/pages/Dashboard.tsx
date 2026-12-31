@@ -5,6 +5,7 @@ import type { AssessmentRecord } from '../lib/types';
 import {
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
   BookOpenCheck,
   CalendarDays,
   Check,
@@ -18,15 +19,11 @@ import {
   MessageCircleMore,
   Palette,
   PenLine,
-  ShieldAlert,
   Sparkles,
   Type,
 } from 'lucide-react';
 import { QUOTIENTS, getAssessment, getQuotient, mbtiTypeOf } from '../lib/data';
-import {
-  QUOTIENT_TRAINING,
-  QuotientTrainingTrendBlock,
-} from '../components/TrainingTrendBlock';
+import { QUOTIENT_TRAINING } from '../components/TrainingTrendBlock';
 import { birthFromProfile, computeDailyFortune, hasBirthInfo } from '../lib/dailyFortune';
 import {
   activityCounts,
@@ -187,7 +184,6 @@ function DailyCard() {
           </blockquote>
 
           <div className="fortune-warning">
-            <span className="fortune-warning-icon"><ShieldAlert size={16} /></span>
             <div>
               <span>避雷提醒</span>
               <p>{fortune.warning}</p>
@@ -278,7 +274,10 @@ function TrainingRecommendCard() {
         </div>
       </div>
 
-      <QuotientTrainingTrendBlock selectedKey={meta.key} />
+      <Link to={`/trend?key=${meta.key}`} className="trend-entry-btn">
+        <span className="trend-entry-main"><BarChart3 size={17} /> 分数趋势</span>
+        <ArrowRight size={15} />
+      </Link>
     </section>
   );
 }
@@ -382,7 +381,6 @@ export default function Dashboard() {
           <p className="page-kicker">{localDateLabel()}</p>
           <h1>{greetingOf()}，{state.profile.name || '朋友'}<span className="title-dot">。</span></h1>
         </div>
-        <Link to="/assess" className="btn btn-primary dash-cta">开始一项测评 <ArrowRight size={17} /></Link>
       </header>
 
       <div className="dash-hero-grid">

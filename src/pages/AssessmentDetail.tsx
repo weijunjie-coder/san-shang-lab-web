@@ -75,6 +75,8 @@ export default function AssessmentDetail() {
     '--sec': section.color,
     '--sec-soft': section.soft,
     '--sec-ring': section.ring,
+    // 每个测评使用自己主题的手账头图，路径按测评 id 区分
+    '--hero-bg': `url('/assets/hero/${id}.webp')`,
   } as CSSProperties;
 
   const startNew = () => {

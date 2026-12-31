@@ -16,7 +16,6 @@ import {
   Hash,
   MapPin,
   Palette,
-  ShieldAlert,
   Sparkles,
   Type,
 } from 'lucide-react';
@@ -80,7 +79,6 @@ export default function Daily() {
             </blockquote>
 
             <div className="fortune-warning is-large">
-              <span className="fortune-warning-icon"><ShieldAlert size={17} /></span>
               <div>
                 <span>避雷提醒</span>
                 <p>{fortune.warning}</p>

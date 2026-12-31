@@ -227,6 +227,14 @@ export interface TrainingSectionMeta {
   items: { key: string; name: string; code: string; focus: string; mode: string }[];
 }
 
+/** 用户在某个训练项里自己加的情境，只存名字与提示语，题目在开练时生成。 */
+export interface CustomTrainingScene {
+  key: string;
+  name: string;
+  hint: string;
+  ts: number;
+}
+
 export interface MbtiType {
   code: string;
   cn: string;
@@ -381,6 +389,8 @@ export interface PracticeRecord {
   sceneKey: string;
   sceneName: string;
   questionTitle: string;
+  /** 自定义情境的题目是开练时生成/选用的，存下快照供结果页与智能点评继续使用。 */
+  questionSnapshot?: { title: string; scene: string; task: string; minutes: number };
   answer: string;
   evaluation: PracticeEvaluation;
   aiReview?: string;
@@ -391,6 +401,8 @@ export interface PaperHighlight {
   badge: string;
   text: string;
   section: SectionKey;
+  /** 自定义卷用来覆盖亮点卡片的小标签（如 得分 / 错题回顾 / 下一步） */
+  tag?: string;
 }
 
 export interface PaperRecord {
@@ -401,6 +413,18 @@ export interface PaperRecord {
   count: number;
   highlights: PaperHighlight[];
   summary: string;
+  /** bank = 从现有题库组卷；custom = 描述出题由智能生成的试卷 */
+  mode?: 'bank' | 'custom';
+  /** 自定义卷的百分制得分 */
+  score?: number;
+  /** 自定义卷答对的题数 */
+  correctCount?: number;
+  /** 自定义卷的原始描述 */
+  description?: string;
+  /** 自定义卷保存完整题目，供结果页导出 CSV / 试卷 PDF */
+  questions?: Question[];
+  /** 自定义卷保存每题作答序号，供结果页导出时标记对错 */
+  answers?: Record<string, number>;
 }
 
 export type AnyRecord = AssessmentRecord | PracticeRecord | PaperRecord;
@@ -450,6 +474,7 @@ export interface AppState {
   practice: PracticeRecord[];
   papers: PaperRecord[];
   daily: Record<string, DailyAnswer>;
+  customScenes: Record<string, CustomTrainingScene[]>;
   settings: Settings;
 }
 
@@ -471,12 +496,15 @@ export interface QuizDraft {
 
 export interface PaperDraft {
   title: string;
+  /** bank = 从现有题库组卷；custom = 描述出题由智能生成 */
+  mode?: 'bank' | 'custom';
+  description?: string;
   questions: (Question & {
-    source: 'quotient' | 'assess';
+    source: 'quotient' | 'assess' | 'custom';
     sourceKey: string;
     sourceName: string;
     sourceSection: SectionKey;
-    sourceMode: 'trait' | 'scale' | 'mbti' | 'quotient';
+    sourceMode: 'trait' | 'scale' | 'mbti' | 'quotient' | 'custom';
   })[];
   answers: Record<string, number>;
   index: number;

@@ -139,6 +139,28 @@ try {
   await assertNoAxeViolations('AI 点评结果页');
   console.log('✓ 情境训练 AI 点评生成并保存');
 
+  // 4.5 自定义情境：按自己写的场景名现场出题
+  await go('/train/eq');
+  await page.getByRole('button', { name: /添加情境/ }).click();
+  await page.locator('#custom-scene-name').fill('和领导争取资源');
+  await page.getByRole('button', { name: '添加', exact: true }).click();
+  await page.locator('.scene-card.is-custom').waitFor({ state: 'visible' });
+  const customSceneKey = await page.locator('.scene-card.is-custom').getAttribute('href').then((href) => href.split('/').pop());
+  await page.locator('.scene-card.is-custom').click();
+  await page.waitForURL('**/train/eq/c**');
+  await page.locator('#practice-answer').waitFor({ state: 'visible', timeout: 15000 });
+  assert.match(await page.locator('.practice-scene-card h1').innerText(), /和领导争取资源/, '自定义情境应按场景名生成题目');
+  assert.equal(await page.locator('.practice-source-note').count(), 0, '配置模型后应使用生成题，而不是备用题');
+  assert.match(await page.locator('.practice-count').innerText(), /01\s*\/\s*09/, '自定义情境应排在最前并计入该训练项的情境总数');
+  await page.locator('#practice-answer').fill('我想先和你确认一下现在的情况。我对这件事有一点顾虑，能不能今天下班前一起对一下？如果时间不方便，你告诉我什么时候合适。');
+  await page.getByRole('button', { name: /看看我的回答/ }).click();
+  await page.waitForURL('**/practice-result/**');
+  const customPractice = (await state()).practice[0];
+  assert.equal(customPractice.sceneKey, customSceneKey, '自定义情境作答应记录场景 key');
+  assert.match(customPractice.questionTitle, /和领导争取资源/);
+  assert.match(customPractice.questionSnapshot?.scene || '', /和领导争取资源/, '应保存自定义情境的题目快照供结果页与点评使用');
+  console.log('✓ 自定义情境按场景名智能出题、作答并保存');
+
   // 5. MBTI AI 新题：二选一结构
   await go('/assess/assess/mbti');
   await page.getByRole('button', { name: /智能新题/ }).click();
@@ -147,6 +169,84 @@ try {
   assert.equal(await page.locator('.binary-option').count(), 2);
   assert.match(await page.locator('.quiz-question').innerText(), /智能测试情境/);
   console.log('✓ MBTI 的 AI 新题保持二选一题型');
+
+  // 5.5 描述出题：输入一句需求，智能生成 30 道四选一题并按百分制判分
+  await go('/builder');
+  assert.equal(await page.locator('.builder-ai-step').count(), 1, '应出现 03 描述出题');
+  // 未输入描述时智能组卷按钮应禁用
+  assert.equal(await page.getByRole('button', { name: /智能组卷/ }).isDisabled(), true);
+  await page.locator('#builder-ai-description').fill('帮我出一套测员工姓名的 30 道题');
+  // 描述里写 30 道题时，02 的题量同步为 30
+  assert.equal(await page.locator('.count-stepper input').inputValue(), '30', '描述里的题量应同步到 02');
+  await page.getByRole('button', { name: /智能组卷/ }).click();
+  await page.waitForURL('**/paper-run', { timeout: 30000 });
+  await page.locator('.binary-option').first().waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.binary-option').count(), 4, '描述出题应为四选一');
+  const customDraft = await page.evaluate(() => JSON.parse(localStorage.getItem('zihua-web-paper-draft-v1') || 'null'));
+  assert.equal(customDraft.mode, 'custom');
+  assert.equal(customDraft.questions.length, 30, '应按描述生成 30 道题');
+  assert.ok(customDraft.questions.every((q) => q.source === 'custom' && q.options?.length === 4 && q.correct >= 1 && q.correct <= 4), '自定义题结构应完整');
+
+  // 5.5.1 描述出题答题页立即可导出 CSV / PDF
+  const readDownload = async (action) => {
+    const [download] = await Promise.all([page.waitForEvent('download'), action()]);
+    const filePath = await download.path();
+    return { name: download.suggestedFilename(), buffer: fs.readFileSync(filePath) };
+  };
+  const quizCsv = await readDownload(() => page.getByRole('button', { name: '导出 CSV' }).click());
+  assert.equal(quizCsv.name, '模拟描述出题卷-试卷.csv', 'CSV 文件名应带试卷标题');
+  const quizCsvText = quizCsv.buffer.toString('utf8');
+  assert.ok(quizCsvText.startsWith('\uFEFF'), 'CSV 应带 UTF-8 BOM，避免表格软件中文乱码');
+  const quizCsvRows = quizCsvText.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
+  assert.equal(quizCsvRows.length, 31, 'CSV 应包含表头和 30 道题');
+  assert.match(quizCsvRows[0], /题号.*题干.*选项A.*选项B.*选项C.*选项D.*正确答案.*你的答案.*是否正确/);
+  assert.ok(quizCsvRows[1].endsWith(',"A","",""'), '首题正确答案应为 A，未作答时你的答案为空');
+  const quizPdf = await readDownload(() => page.getByRole('button', { name: '导出 PDF' }).click());
+  assert.equal(quizPdf.name, '模拟描述出题卷-试卷.pdf', 'PDF 文件名应带试卷标题');
+  assert.equal(quizPdf.buffer.subarray(0, 8).toString('latin1'), '%PDF-1.4', '导出文件应为有效 PDF');
+  console.log('✓ 描述出题答题页可导出 CSV 与 PDF');
+
+  // 全部选第一个选项，便于按正确答案序号算出预期得分
+  const expectedCorrect = customDraft.questions.filter((q) => q.correct === 1).length;
+  const expectedScore = Math.round((expectedCorrect / 30) * 100);
+  for (let i = 0; i < 30; i += 1) {
+    await page.locator('.binary-option').first().click();
+    if (i < 29) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
+    else await page.getByRole('button', { name: /查看得分/ }).click();
+  }
+  await page.waitForURL('**/paper-result/**');
+  await page.locator('.paper-result-hero').waitFor({ state: 'visible' });
+  assert.match(await page.locator('.paper-result-hero .section-kicker').innerText(), /答题结果/);
+  assert.equal((await page.locator('.paper-result-number strong').innerText()).trim(), String(expectedScore), '结果页应显示百分制得分');
+  assert.match(await page.locator('.paper-result-number').innerText(), /分/);
+  assert.equal(await page.locator('.paper-highlight-card').count(), 3, '自定义卷应给出得分、错题回顾与下一步三张卡');
+  assert.match(await page.locator('.paper-highlights-grid').innerText(), /错题回顾/);
+  const customPaper = (await state()).papers[0];
+  assert.equal(customPaper.mode, 'custom');
+  assert.equal(customPaper.count, 30);
+  assert.equal(customPaper.correctCount, expectedCorrect, '应按正确答案序号判分');
+  assert.equal(customPaper.score, expectedScore);
+  assert.equal(customPaper.description, '帮我出一套测员工姓名的 30 道题');
+  assert.equal(customPaper.questions?.length, 30, '自定义卷记录应保存完整题目');
+  assert.equal(Object.keys(customPaper.answers || {}).length, 30, '自定义卷记录应保存全部作答');
+  console.log('✓ 描述出题生成 30 题、同步题量并按官方答案判分与解读');
+
+  // 5.5.2 结果页导出带作答对错的 CSV 和多页试卷 PDF
+  assert.equal(await page.getByRole('button', { name: '导出 CSV' }).count(), 1, '结果页应有导出 CSV');
+  assert.equal(await page.getByRole('button', { name: '导出试卷 PDF' }).count(), 1, '结果页应有导出试卷 PDF');
+  const resultCsv = await readDownload(() => page.getByRole('button', { name: '导出 CSV' }).click());
+  const resultCsvText = resultCsv.buffer.toString('utf8');
+  assert.match(resultCsvText, /"正确"/, '结果 CSV 应标记答对的题');
+  assert.match(resultCsvText, /"错误"/, '结果 CSV 应标记答错的题');
+  const resultPdf = await readDownload(() => page.getByRole('button', { name: '导出试卷 PDF' }).click());
+  assert.equal(resultPdf.buffer.subarray(0, 8).toString('latin1'), '%PDF-1.4');
+  const resultPdfPages = (resultPdf.buffer.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+  assert.ok(resultPdfPages >= 2, `30 道题的试卷 PDF 应自动分页，实际 ${resultPdfPages} 页`);
+  await go('/builder');
+  assert.equal(await page.locator('.builder-ai-foot .paper-export-actions').count(), 1, '回到描述出题页后仍保留导出入口');
+  assert.equal(await page.getByRole('button', { name: '导出 CSV' }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: '导出 PDF' }).count(), 1);
+  console.log('✓ 结果页与描述出题页均可导出带作答信息的 CSV 和分页 PDF');
 
   // 6. 设置页同步显示已配置状态
   await go('/me');
@@ -157,8 +257,9 @@ try {
   const finalState = await state();
   const iqId = finalState.records.find((r) => r.name === '智商').id;
   const practiceId = finalState.practice[0].id;
+  const customPaperId = finalState.papers.find((p) => p.mode === 'custom').id;
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const route of [`/result/${iqId}`, `/practice-result/${practiceId}`, '/model', '/assess/quotient/iq']) {
+  for (const route of [`/result/${iqId}`, `/practice-result/${practiceId}`, '/model', '/assess/quotient/iq', '/builder', `/paper-result/${customPaperId}`]) {
     await go(route);
     const widths = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     assert.ok(widths.sw <= widths.cw + 1, `${route} 在 390px 出现横向溢出：${JSON.stringify(widths)}`);

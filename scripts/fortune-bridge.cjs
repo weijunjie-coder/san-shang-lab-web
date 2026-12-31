@@ -21,5 +21,6 @@ module.exports = {
   dayun: require('../../san-shang-lab/packages/fortune/lib/fortune/bazi/dayun.js'),
   localExtras: require('../../san-shang-lab/packages/fortune/lib/fortune/local-extras.js'),
   face: require('../../san-shang-lab/packages/fortune/lib/fortune/face/index.js'),
-  aiBrief: require('../../san-shang-lab/packages/fortune/lib/fortune/ai-brief.js')
+  aiBrief: require('../../san-shang-lab/packages/fortune/lib/fortune/ai-brief.js'),
+  trainCore: require('../../san-shang-lab/packages/train/lib/train-core.js')
 };

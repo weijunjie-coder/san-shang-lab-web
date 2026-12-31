@@ -8,6 +8,12 @@ html[data-theme="dark"] .fortune-teaser-enter { color: color-mix(in srgb, var(--
 html[data-theme="dark"] .fortune-teaser-enter:hover { background: color-mix(in srgb, var(--sec) 15%, var(--card)); }
 
 .fortune-directory { display: flex; flex-direction: column; gap: 10px; }
+/* 主题页：姻缘 / 事业 / 财运等子卡片按三列排布 */
+.fortune-page .fortune-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fortune-note-card.is-planned { opacity: 0.68; }
+@media (max-width: 680px) {
+  .fortune-page .fortune-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+}
 .fortune-group { border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: var(--shadow-card); overflow: hidden; }
 .fortune-group-head { width: 100%; display: flex; align-items: center; gap: 11px; padding: 14px 16px; border: 0; background: transparent; cursor: pointer; text-align: left; }
 .fortune-group-head:hover { background: color-mix(in srgb, var(--sec-soft, var(--bg)) 40%, transparent); }
@@ -292,7 +298,6 @@ html[data-theme="dark"] .datepick-row.level-bad .datepick-tag { color: #f0b1a9; 
     repeating-linear-gradient(to bottom, transparent 0 25px, color-mix(in srgb, var(--line) 30%, transparent) 25px 26px),
     color-mix(in srgb, var(--butter) 13%, var(--card));
   box-shadow: 0 5px 12px rgba(72, 56, 36, 0.10);
-  transform: rotate(-0.5deg);
 }
 .fortune-quote::before {
   content: "";
@@ -331,18 +336,15 @@ html[data-theme="dark"] .datepick-row.level-bad .datepick-tag { color: #f0b1a9; 
 .fortune-quote.is-large p { margin-top: 11px; font-size: 1.28rem; line-height: 1.78; }
 .fortune-warning {
   position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  display: block;
   margin: 17px 0 0;
-  padding: 18px 16px 15px;
+  padding: 16px 16px 15px;
   border: 1px solid color-mix(in srgb, #c9694c 28%, var(--line));
   border-radius: 4px;
   background:
     repeating-linear-gradient(to bottom, transparent 0 25px, color-mix(in srgb, #c9694c 12%, transparent) 25px 26px),
     color-mix(in srgb, #c9694c 9%, var(--card));
   box-shadow: 0 5px 12px rgba(72, 56, 36, 0.10);
-  transform: rotate(0.45deg);
 }
 .fortune-warning::before {
   content: "";
@@ -356,15 +358,13 @@ html[data-theme="dark"] .datepick-row.level-bad .datepick-tag { color: #f0b1a9; 
   opacity: 0.72;
   clip-path: polygon(2% 4%, 98% 0, 100% 94%, 0 100%);
 }
-.fortune-warning.is-large { margin-top: 18px; padding: 24px 24px 20px; }
+.fortune-warning.is-large { margin-top: 18px; padding: 24px 24px 22px; }
 .fortune-warning.is-large::before { right: 26px; width: 60px; height: 16px; top: -9px; }
-.fortune-warning-icon { display: inline-grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; margin-top: 1px; border-radius: 7px; background: color-mix(in srgb, #c9694c 16%, var(--card)); color: color-mix(in srgb, #b55338 76%, var(--ink)); }
-.fortune-warning.is-large .fortune-warning-icon { width: 28px; height: 28px; border-radius: 9px; }
 .fortune-warning > div { min-width: 0; }
 .fortune-warning > div > span { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 3px; background: color-mix(in srgb, #c9694c 16%, var(--card)); color: color-mix(in srgb, #b55338 72%, var(--ink)); font-size: 0.63rem; font-weight: 700; letter-spacing: 0.08em; }
 .fortune-warning.is-large > div > span { font-size: 0.68rem; }
 .fortune-warning p { margin: 8px 0 0; color: var(--ink); font-family: var(--font-serif); font-size: 0.86rem; font-weight: 600; line-height: 1.74; }
-.fortune-warning.is-large p { font-size: 1.02rem; line-height: 1.78; }
+.fortune-warning.is-large p { margin-top: 11px; font-size: 1.02rem; line-height: 1.78; }
 
 .lucky-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .lucky-tag {

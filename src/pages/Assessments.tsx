@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpenText, Check, Compass, MessagesSquare, PenLine, Sparkles, Sprout } from 'lucide-react';
 import { PageIntro } from '../components/Layout';
 import AssessmentGlyph from '../components/AssessmentGlyph';
-import FortuneDirectory from '../components/FortuneDirectory';
 import FortuneGlyph from '../components/FortuneGlyph';
 import {
   ASSESSMENTS,
@@ -16,7 +14,7 @@ import {
 import { displayRecordValue, latestAssessmentRecords } from '../lib/helpers';
 import type { AssessmentRecord, SectionKey } from '../lib/types';
 import { useApp } from '../lib/storage';
-import { FORTUNE_GROUPS, FORTUNE_ITEMS, FORTUNE_THEME } from '../lib/fortune';
+import { FORTUNE_GROUPS, FORTUNE_THEME, type FortuneGroup } from '../lib/fortune';
 
 const SECTION_ICONS = {
   quotient: Sprout,
@@ -96,6 +94,26 @@ const FORTUNE_GROUP_CODES: Record<string, string> = {
   classic: 'CLAS',
 };
 
+/** 占卜与术数的主题卡片：点击进入该主题下的具体子卡片页 */
+function FortuneGroupCard({ group }: { group: FortuneGroup }) {
+  return (
+    <Link to={`/fortune?group=${group.key}`} className="assess-card fortune-group-card">
+      <div className="assess-card-head">
+        <span className="assess-emoji"><FortuneGlyph group={group.key} size={27} /></span>
+      </div>
+      <span className="assess-code">{FORTUNE_GROUP_CODES[group.key] || 'FORTUNE'}</span>
+      <div className="assess-card-copy">
+        <h3>{group.name}</h3>
+        <p>{group.sub}</p>
+      </div>
+      <div className="assess-card-foot">
+        <span>{group.items.length} 项</span>
+        <span className="assess-go" aria-hidden="true"><ArrowRight size={16} /></span>
+      </div>
+    </Link>
+  );
+}
+
 function FortuneTeaser() {
   return (
     <section
@@ -109,31 +127,10 @@ function FortuneTeaser() {
             <h2>占卜与术数</h2>
           </div>
         </div>
-        <span className="section-count">{FORTUNE_ITEMS.length} 项</span>
+        <span className="section-count">{FORTUNE_GROUPS.length} 个主题</span>
       </header>
       <div className="assess-grid fortune-grid">
-        {FORTUNE_GROUPS.map((group) => (
-          <Link key={group.key} to={`/fortune?group=${group.key}`} className="assess-card fortune-note-card">
-            <div className="assess-card-head">
-              <span className="assess-emoji"><FortuneGlyph group={group.key} size={27} /></span>
-            </div>
-            <span className="assess-code">{FORTUNE_GROUP_CODES[group.key] || group.key.toUpperCase()}</span>
-            <div className="assess-card-copy">
-              <h3>{group.name}</h3>
-              <p>{group.sub}</p>
-            </div>
-            <div className="assess-card-foot">
-              <span>{group.items.length} 项</span>
-              <span className="assess-go" aria-hidden="true"><ArrowRight size={16} /></span>
-            </div>
-          </Link>
-        ))}
-      </div>
-      <div className="fortune-teaser-foot">
-        <Link to="/fortune" className="fortune-teaser-enter">
-          <span>进入全部占卜与术数</span>
-          <ArrowRight size={16} />
-        </Link>
+        {FORTUNE_GROUPS.map((group) => <FortuneGroupCard key={group.key} group={group} />)}
       </div>
     </section>
   );
@@ -141,7 +138,13 @@ function FortuneTeaser() {
 
 export default function Assessments() {
   const { state } = useApp();
-  const [filter, setFilter] = useState<'all' | SectionKey | 'fortune'>('all');
+  const [params, setParams] = useSearchParams();
+  const rawFilter = params.get('filter') || '';
+  const sectionFilter = SECTIONS.some((s) => s.key === rawFilter);
+  const filter: 'all' | SectionKey | 'fortune' = rawFilter === 'fortune' ? 'fortune' : sectionFilter ? (rawFilter as SectionKey) : 'all';
+  const setFilter = (next: 'all' | SectionKey | 'fortune') => {
+    setParams(next === 'all' ? {} : { filter: next }, { replace: true });
+  };
   const latest = latestAssessmentRecords(state.records);
   const covered = new Set(state.records.map((r) => r.assessmentId)).size;
   const visible = filter === 'all' ? SECTIONS : filter === 'fortune' ? [] : SECTIONS.filter((s) => s.key === filter);
@@ -155,7 +158,7 @@ export default function Assessments() {
 
       <div className="assess-filter" role="tablist" aria-label="测评分类">
         <button className={filter === 'all' ? 'is-active' : ''} onClick={() => setFilter('all')} role="tab" aria-selected={filter === 'all'}>
-          全部 <span>{22 + FORTUNE_ITEMS.length}</span>
+          全部 <span>{22 + FORTUNE_GROUPS.length}</span>
         </button>
         {SECTIONS.map((s) => (
           <button key={s.key} className={filter === s.key ? 'is-active' : ''} onClick={() => setFilter(s.key)} role="tab" aria-selected={filter === s.key}>
@@ -163,7 +166,7 @@ export default function Assessments() {
           </button>
         ))}
         <button className={filter === 'fortune' ? 'is-active' : ''} onClick={() => setFilter('fortune')} role="tab" aria-selected={filter === 'fortune'}>
-          占卜与术数 <span>{FORTUNE_ITEMS.length}</span>
+          占卜与术数 <span>{FORTUNE_GROUPS.length}</span>
         </button>
       </div>
 
@@ -214,8 +217,7 @@ export default function Assessments() {
         );
       })}
 
-      {filter === 'all' && <FortuneTeaser />}
-      {filter === 'fortune' && <FortuneDirectory initialOpen={['life', 'classic']} />}
+      {(filter === 'all' || filter === 'fortune') && <FortuneTeaser />}
     </div>
   );
 }

@@ -1,8 +1,10 @@
-import type { CSSProperties } from 'react';
+import { useState } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BrainCircuit, Check, ChevronRight, Footprints, MessageCircleMore, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BrainCircuit, Check, ChevronRight, Footprints, MessageCircleMore, Play, Plus, Trash2 } from 'lucide-react';
 import { SECTION_MAP, getTrainingItem } from '../lib/data';
 import AssessmentGlyph from '../components/AssessmentGlyph';
+import { Modal } from '../components/UI';
 import { useApp } from '../lib/storage';
 
 const SCENE_THEMES = [
@@ -24,7 +26,10 @@ const MODE_LABEL = {
 
 export default function TrainingItem() {
   const { itemKey } = useParams<{ itemKey: string }>();
-  const { state } = useApp();
+  const { state, addTrainScene, removeTrainScene } = useApp();
+  const [addOpen, setAddOpen] = useState(false);
+  const [sceneName, setSceneName] = useState('');
+  const [addError, setAddError] = useState('');
   const item = itemKey ? getTrainingItem(itemKey) : undefined;
 
   if (!item) {
@@ -42,7 +47,33 @@ export default function TrainingItem() {
   const records = state.practice.filter((p) => p.dim === item.key);
   const doneScenes = new Set(records.map((r) => r.sceneKey));
   const avg = records.length ? Math.round(records.reduce((sum, r) => sum + r.evaluation.score, 0) / records.length) : 0;
-  const firstUnpracticed = item.scenes.find((s) => !doneScenes.has(s.key)) || item.scenes[0];
+  const customScenes = state.customScenes?.[item.key] || [];
+  const allScenes = [
+    ...customScenes.map((scene) => ({ ...scene, custom: true })),
+    ...item.scenes.map((scene) => ({ ...scene, custom: false })),
+  ];
+  const firstUnpracticed = allScenes.find((s) => !doneScenes.has(s.key)) || allScenes[0];
+
+  const openAdd = () => {
+    setSceneName('');
+    setAddError('');
+    setAddOpen(true);
+  };
+  const submitAdd = (e: FormEvent) => {
+    e.preventDefault();
+    const result = addTrainScene(item.key, sceneName);
+    if (!result.ok) {
+      setAddError(result.message);
+      return;
+    }
+    setAddOpen(false);
+    setSceneName('');
+    setAddError('');
+  };
+  const deleteScene = (key: string, name: string) => {
+    if (!window.confirm(`删除「${name}」？已有的练习记录不受影响。`)) return;
+    removeTrainScene(item.key, key);
+  };
 
   return (
     <div className="train-item-page page-enter" style={{ '--sec': section.color, '--sec-soft': section.soft, '--sec-ring': section.ring } as CSSProperties}>
@@ -75,44 +106,86 @@ export default function TrainingItem() {
         <div>
           <h2>选择情境</h2>
         </div>
-        <div className="train-mode-tag"><ModeIcon size={15} /> {mode.label} · {mode.ref}</div>
+        <div className="scenes-heading-actions">
+          <button type="button" className="btn btn-ghost btn-sm add-scene-btn" onClick={openAdd}><Plus size={15} /> 添加情境</button>
+          <div className="train-mode-tag"><ModeIcon size={15} /> {mode.label} · {mode.ref}</div>
+        </div>
       </div>
 
       <div className="scene-grid">
-        {item.scenes.map((scene, i) => {
+        {allScenes.map((scene, i) => {
           const palette = SCENE_THEMES[i % SCENE_THEMES.length];
           const sceneRecords = records.filter((r) => r.sceneKey === scene.key);
           const best = sceneRecords.length ? Math.max(...sceneRecords.map((r) => r.evaluation.score)) : 0;
-          const recommended = scene.key === firstUnpracticed.key && !doneScenes.has(scene.key);
+          const recommended = !scene.custom && scene.key === firstUnpracticed.key && !doneScenes.has(scene.key);
           return (
-            <Link
-              key={scene.key}
-              to={`/train/${item.key}/${scene.key}`}
-              className={`scene-card ${recommended ? 'is-recommended' : ''}`}
-              style={{ '--a': palette[0], '--b': palette[1], '--c': palette[2] } as CSSProperties}
-            >
-              <span className="scene-blob" aria-hidden="true" />
-              <div className="scene-media">
-                <img src={`/assets/scenes/${item.key}_${scene.key}.jpg`} alt="" loading="lazy" />
-                <span className="scene-num">{String(i + 1).padStart(2, '0')}</span>
-                {recommended && <span className="scene-recommend">推荐</span>}
-              </div>
-              <div className="scene-copy">
-                <h3>{scene.name}</h3>
-                <p>{scene.hint}</p>
-              </div>
-              <div className="scene-foot">
-                {sceneRecords.length ? (
-                  <span className="scene-done"><Check size={13} /> 练过 {sceneRecords.length} 次 · 最高 {best}</span>
-                ) : (
-                  <span>开始这个情境</span>
-                )}
-                <span className="scene-arrow"><ArrowRight size={16} /></span>
-              </div>
-            </Link>
+            <div className={`scene-card-shell ${recommended ? 'is-recommended' : ''}`} key={scene.key}>
+              <Link
+                to={`/train/${item.key}/${scene.key}`}
+                className={`scene-card ${recommended ? 'is-recommended' : ''} ${scene.custom ? 'is-custom' : ''}`}
+                style={{ '--a': palette[0], '--b': palette[1], '--c': palette[2] } as CSSProperties}
+              >
+                <span className="scene-blob" aria-hidden="true" />
+                <div className="scene-media">
+                  {scene.custom ? (
+                    <div className="scene-custom-cover" aria-hidden="true">
+                      <span>{item.code}</span>
+                      <small>MY SCENE</small>
+                    </div>
+                  ) : (
+                    <img src={`/assets/scenes/${item.key}_${scene.key}.jpg`} alt="" loading="lazy" />
+                  )}
+                  <span className="scene-num">{String(i + 1).padStart(2, '0')}</span>
+                  {recommended && <span className="scene-recommend">推荐</span>}
+                </div>
+                <div className="scene-copy">
+                  <h3>{scene.name}{scene.custom && <span className="scene-custom-tag">我加的</span>}</h3>
+                  <p>{scene.hint}</p>
+                </div>
+                <div className="scene-foot">
+                  {sceneRecords.length ? (
+                    <span className="scene-done"><Check size={13} /> 练过 {sceneRecords.length} 次 · 最高 {best}</span>
+                  ) : (
+                    <span>开始这个情境</span>
+                  )}
+                  <span className="scene-arrow"><ArrowRight size={16} /></span>
+                </div>
+              </Link>
+              {scene.custom && (
+                <button type="button" className="scene-delete-btn" aria-label={`删除情境：${scene.name}`} onClick={() => deleteScene(scene.key, scene.name)}>
+                  <Trash2 size={13} /> 删除
+                </button>
+              )}
+            </div>
           );
         })}
       </div>
+
+      <Modal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="添加情境"
+        footer={
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setAddOpen(false)}>取消</button>
+            <button type="submit" form="add-scene-form" className="btn btn-primary"><Plus size={16} /> 添加</button>
+          </div>
+        }
+      >
+        <form id="add-scene-form" onSubmit={submitAdd}>
+          <label className="field-label" htmlFor="custom-scene-name">情境名称</label>
+          <input
+            id="custom-scene-name"
+            className="text-input"
+            autoFocus
+            maxLength={16}
+            value={sceneName}
+            placeholder="如：和领导争取资源"
+            onChange={(e) => { setSceneName(e.target.value); setAddError(''); }}
+          />
+          {addError && <p className="scene-add-error" role="alert">{addError}</p>}
+        </form>
+      </Modal>
     </div>
   );
 }

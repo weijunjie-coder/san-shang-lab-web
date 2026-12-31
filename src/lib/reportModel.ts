@@ -278,17 +278,19 @@ function practiceModel(record: PracticeRecord): ReportModel {
 }
 
 function paperModel(record: PaperRecord): ReportModel {
+  // 描述出题的自定义卷按得分展示，其余组卷仍按题数展示
+  const isCustom = record.mode === 'custom' && typeof record.score === 'number';
   return {
     accent: '#A05E45',
     title: record.title,
-    big: String(record.count),
-    bigLabel: '道题',
-    headline: '这是这张卷留下的线索',
-    insights: [{ title: '综合画像', body: record.summary }],
+    big: String(isCustom ? record.score : record.count),
+    bigLabel: isCustom ? '分' : '道题',
+    headline: isCustom ? '这张卷的答题结果' : '这是这张卷留下的线索',
+    insights: [isCustom ? { title: '结果', body: record.summary } : { title: '综合画像', body: record.summary }],
     sections: [
       {
-        title: '亮点',
-        items: record.highlights.map((h) => ({ tag: SECTION_MAP[h.section].short, head: `${h.title} · ${h.badge}`, body: h.text })),
+        title: isCustom ? '得分与错题回顾' : '亮点',
+        items: record.highlights.map((h) => ({ tag: h.tag || SECTION_MAP[h.section].short, head: `${h.title} · ${h.badge}`, body: h.text })),
       },
     ],
   };

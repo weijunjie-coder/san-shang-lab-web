@@ -38,16 +38,17 @@ await page.addInitScript((mockBase) => {
   }));
 }, `http://127.0.0.1:${mockPort}/v1`);
 
-// 目录页与 32 项目录
-await page.goto(base + '/fortune', { waitUntil: 'networkidle' });
-assert.equal(await page.locator('h1').first().innerText(), '占卜与术数');
-assert.equal(await page.locator('.fortune-group').count(), 8, '应有 8 个类别');
-const heads = page.locator('.fortune-group-head');
-for (let i = 0; i < await heads.count(); i += 1) {
-  if ((await heads.nth(i).getAttribute('aria-expanded')) === 'false') await heads.nth(i).click();
-}
-assert.equal(await page.locator('.fortune-tool-card').count(), 32, '应展示 32 项占卜与术数');
-console.log('✓ 占卜与术数目录：8 类 / 32 项');
+// 主题分组页：人生主题 → 姻缘 / 事业 / 财运三张子卡片 → 工具页
+await page.goto(base + '/fortune?group=life', { waitUntil: 'networkidle' });
+assert.equal(await page.locator('h1').first().innerText(), '人生主题');
+assert.equal(await page.locator('.fortune-note-card').count(), 3, '人生主题应有姻缘、事业、财运三张子卡片');
+assert.deepEqual(await page.locator('.fortune-note-card h3').allTextContents(), ['姻缘', '事业', '财运']);
+const lifeFirstHref = await page.locator('.fortune-note-card').first().getAttribute('href');
+assert.equal(lifeFirstHref, '/fortune/marriage', '点击姻缘子卡片应进入姻缘评测页');
+await page.locator('.fortune-note-card').first().click();
+await page.waitForURL('**/fortune/marriage');
+assert.match(await page.locator('h1').first().innerText(), /姻缘/);
+console.log('✓ 占卜与术数主题页：人生主题下三张子卡片并可进入评测');
 
 // 逐项运行默认表单
 for (const item of items) {
@@ -87,7 +88,7 @@ console.log('✓ 30 项本地术数结果均可生成智能解读');
 
 // 手机宽度
 await page.setViewportSize({ width: 390, height: 844 });
-for (const route of ['/fortune', '/fortune/bazi', '/fortune/tarot', '/fortune/name', '/fortune/compat', '/fortune/palm', '/fortune/home']) {
+for (const route of ['/fortune?group=life', '/fortune?group=classic', '/fortune/bazi', '/fortune/tarot', '/fortune/name', '/fortune/compat', '/fortune/palm', '/fortune/home']) {
   await page.goto(base + route, { waitUntil: 'networkidle' });
   const widths = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   assert.ok(widths.sw <= widths.cw + 1, `${route} 在 390px 出现横向溢出`);

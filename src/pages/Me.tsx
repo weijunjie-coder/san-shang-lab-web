@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import { Modal } from '../components/UI';
 import Avatar from '../components/Avatar';
-import AssessmentGlyph from '../components/AssessmentGlyph';
 import { readAvatarFile } from '../lib/avatar';
 import {
   ACCENT_PRESETS,
@@ -32,22 +31,62 @@ import {
   recommendFromDataUrl,
   type PhotoPalette,
 } from '../lib/appearance';
-import { QUOTIENTS } from '../lib/data';
+import { ASSESSMENTS, QUOTIENTS } from '../lib/data';
 import { FORTUNE_CITIES } from '../lib/dailyFortune';
 import {
   currentStreak,
   dayKey,
   downloadJson,
-  formatTime,
-  latestQuotientRecords,
   quotientCoverage,
 } from '../lib/helpers';
 import { useApp } from '../lib/storage';
 import { getModelProvider, isModelReady, useModelConfig } from '../lib/modelConfig';
-import type { QuotientResult, Settings, VisualStyle } from '../lib/types';
+import type { Settings, VisualStyle } from '../lib/types';
 
 const AVATAR_COLORS = ['#2a8a63', '#426fa9', '#b87328', '#7756b3', '#bb5d55', '#2e7f87'];
 type ColorFieldKey = 'ink' | 'frame' | 'accent';
+
+/** 分数灯串上的一个灯泡：统一黄光，亮度只由最近一次分数决定 */
+interface ScoreBulbItem {
+  id: string;
+  kind: 'quotient' | 'assess';
+  name: string;
+  code: string;
+  href: string;
+}
+
+/** 灯串上的短名称：避开测评全称太长导致灯下文字互相挤压 */
+const SCALE_SHORT_NAMES: Record<string, string> = {
+  focus: '专注力',
+  creativity: '创造力',
+  boundary: '人际边界',
+  burnout: '精神内耗',
+};
+
+const SCORE_BULBS: ScoreBulbItem[] = [
+  ...QUOTIENTS.map((q) => ({
+    id: q.key,
+    kind: 'quotient' as const,
+    name: q.name,
+    code: q.code,
+    href: `/assess/quotient/${q.key}`,
+  })),
+  // 除十商外，把同样给出分数的自评量表也串进同一根灯线
+  ...ASSESSMENTS.filter((a) => a.mode === 'scale').map((a) => ({
+    id: a.id,
+    kind: 'assess' as const,
+    name: SCALE_SHORT_NAMES[a.id] || a.name.replace(/(测评|自评)$/, ''),
+    code: a.code,
+    href: `/assess/assess/${a.id}`,
+  })),
+];
+
+// 灯线 SVG 的灯泡挂点：均匀分布在 1400 宽的 viewBox 里，相邻挂点之间用一段下垂的曲线连成松弛的灯串
+const WIRE_TOTAL = 1400;
+const WIRE_POINTS = SCORE_BULBS.map((_, i) => Math.round(((i + 0.5) / SCORE_BULBS.length) * WIRE_TOTAL));
+const WIRE_PATH = `M 0 6 L ${WIRE_POINTS[0]} 6 ${WIRE_POINTS.slice(0, -1)
+  .map((x, i) => `Q ${Math.round((x + WIRE_POINTS[i + 1]) / 2)} 27 ${WIRE_POINTS[i + 1]} 6`)
+  .join(' ')} L ${WIRE_TOTAL} 6`;
 
 const PICKER_FALLBACK: Record<ColorFieldKey, string> = {
   ink: '#14201B',
@@ -171,7 +210,6 @@ export default function Me() {
   const [palette, setPalette] = useState<PhotoPalette | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
-  const latest = latestQuotientRecords(state.records);
   const covered = quotientCoverage(state.records);
   const streak = currentStreak(state);
   const s = state.settings;
@@ -303,44 +341,54 @@ export default function Me() {
         <span className="profile-leaf leaf-two" aria-hidden="true"><Leaf size={42} strokeWidth={0.9} /></span>
       </section>
 
-      <section className="paper-card quotient-overview">
+      <section className="paper-card light-overview">
         <header className="card-head">
-          <div><h2>商值地图</h2></div>
-          <span className="coverage-count">{covered} / 10</span>
+          <div><h2>分数灯串</h2></div>
         </header>
-        <div className="quotient-grid">
-          {QUOTIENTS.map((q) => {
-            const rec = latest[q.key];
-            const result = rec?.result as QuotientResult | undefined;
-            // 每个商值用各自主题色做手账便签点缀；未测也保持同一套尺寸与图标
-            const tileAccent = (q.intro as { color?: string } | undefined)?.color || 'var(--brand)';
-            return (
-              <Link
-                to={`/assess/quotient/${q.key}`}
-                key={q.key}
-                className={`quotient-tile ${rec ? 'is-on' : ''}`}
-                style={{ '--tile-accent': tileAccent } as CSSProperties}
-              >
-                <span className="quotient-tile-head">
-                  <span className="quotient-tile-icon"><AssessmentGlyph id={q.key} kind="quotient" size={19} /></span>
-                  <span className="quotient-tile-code">{q.code}</span>
-                </span>
-                <span className="quotient-tile-name">{q.name}</span>
-                {result ? (
-                  <span className="quotient-tile-result">
-                    <span className="quotient-tile-score">{result.overall}</span>
-                    <span className="quotient-tile-level">{result.level.label}</span>
+        <div className="light-string-scroll">
+          <div className="light-string">
+            {/* 一根松弛下垂的灯线，14 个挂点正好落在每只灯泡的顶部 */}
+            <svg className="light-wire" viewBox={`0 0 ${WIRE_TOTAL} 44`} preserveAspectRatio="none" aria-hidden="true">
+              <path d={WIRE_PATH} />
+            </svg>
+            {SCORE_BULBS.map((item, idx) => {
+              const rec = state.records
+                .filter((r) => r.assessmentId === item.id && r.result.mode === (item.kind === 'quotient' ? 'quotient' : 'scale'))
+                .sort((a, b) => a.ts - b.ts)
+                .pop();
+              const result = rec?.result;
+              const score = result?.mode === 'quotient' ? result.overall : result?.mode === 'scale' ? result.percent : 0;
+              const max = result?.mode === 'quotient' ? (result.scoreMax || 160) : 100;
+              // 分数占量程的比例做轻微幂次映射，得到 0.14–1 的亮度；没测过则为 0，完全不亮
+              const ratio = result ? Math.max(0, Math.min(1, score / max)) : 0;
+              const intensity = result ? 0.14 + Math.pow(ratio, 1.45) * 0.86 : 0;
+              const suffix = result?.mode === 'quotient'
+                ? (result.scoreMax ? `/${result.scoreMax}` : '')
+                : result?.mode === 'scale' ? '/100' : '';
+              const levelLabel = result && (result.mode === 'quotient' || result.mode === 'scale') ? result.level.label : '';
+              return (
+                <Link
+                  key={`${item.kind}-${item.id}`}
+                  to={item.href}
+                  className={`bulb-item ${result ? 'is-lit' : 'is-dark'}`}
+                  style={{ '--intensity': intensity, '--i': idx } as CSSProperties}
+                  aria-label={result ? `${item.name} ${score}${suffix} ${levelLabel}` : `${item.name} 未测`}
+                >
+                  <span className="bulb-halo" aria-hidden="true" />
+                  <span className="bulb-art-wrap">
+                    <img className="bulb-art" src="/assets/bulb-yellow.png" alt="" draggable={false} />
                   </span>
-                ) : (
-                  <span className="quotient-tile-empty">未测</span>
-                )}
-              </Link>
-            );
-          })}
+                  <span className="bulb-name">{item.name}{item.kind === 'quotient' && <em>{item.code}</em>}</span>
+                  {result ? (
+                    <span className="bulb-score">{score}{suffix && <small>{suffix}</small>}</span>
+                  ) : (
+                    <span className="bulb-score is-empty">未测</span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
         </div>
-        {state.records.length > 0 && (
-          <p className="last-activity"><Leaf size={14} /> 最近一条记录 · {formatTime(state.records[0].ts)}</p>
-        )}
       </section>
 
       {/* 页面设置：与小程序「显示设置」同步 */}
@@ -489,7 +537,7 @@ export default function Me() {
             <button onClick={() => downloadJson(`自画像-我的数据-${dayKey()}.json`, state)}>
               <span><Download size={17} /> 导出全部数据</span><ArrowRight size={15} />
             </button>
-            <button onClick={() => { if (window.confirm('清空测评、训练与每日一题记录？个人资料会保留。')) clearRecords(); }} disabled={!state.records.length && !state.practice.length && !Object.keys(state.daily).length}>
+            <button onClick={() => { if (window.confirm('清空测评、训练、自定义情境与每日一题记录？个人资料会保留。')) clearRecords(); }} disabled={!state.records.length && !state.practice.length && !Object.keys(state.daily).length && !Object.values(state.customScenes || {}).some((list) => list.length)}>
               <span><Eraser size={17} /> 清空练习与测评记录</span><ArrowRight size={15} />
             </button>
             <button className="danger" onClick={() => { if (window.confirm('重置全部数据，包括个人资料和偏好设置？此操作不可恢复。')) resetAll(); }}>

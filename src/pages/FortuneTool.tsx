@@ -23,9 +23,11 @@ export default function FortuneTool() {
       style={{ '--sec': FORTUNE_THEME.color, '--sec-soft': FORTUNE_THEME.soft, '--sec-ring': FORTUNE_THEME.ring } as React.CSSProperties}
     >
       <nav className="crumbs" aria-label="面包屑">
-        <Link to="/fortune"><ArrowLeft size={15} /> 占卜与术数</Link>
+        <Link to="/assess?filter=fortune"><ArrowLeft size={15} /> 占卜与术数</Link>
         <ChevronRight size={14} />
-        <span>{group?.name || '传统文化'}</span>
+        <Link to={`/fortune?group=${item.group}`}>{group?.name || '传统文化'}</Link>
+        <ChevronRight size={14} />
+        <span>{item.name}</span>
       </nav>
 
       <header className="fortune-tool-head">

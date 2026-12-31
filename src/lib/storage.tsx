@@ -5,6 +5,7 @@ import { normalizeSettings } from './appearance';
 import type {
   AppState,
   AssessmentRecord,
+  CustomTrainingScene,
   DailyAnswer,
   PaperRecord,
   Profile,
@@ -26,6 +27,7 @@ export const DEFAULT_STATE: AppState = {
   practice: [],
   papers: [],
   daily: {},
+  customScenes: {},
   settings: {
     fontScale: 'standard',
     theme: 'light',
@@ -51,6 +53,7 @@ function loadState(): AppState {
       practice: Array.isArray(parsed.practice) ? parsed.practice : [],
       papers: Array.isArray(parsed.papers) ? parsed.papers : [],
       daily: parsed.daily && typeof parsed.daily === 'object' ? parsed.daily : {},
+      customScenes: parsed.customScenes && typeof parsed.customScenes === 'object' ? parsed.customScenes : {},
       settings: normalizeSettings(parsed.settings),
     };
   } catch {
@@ -70,6 +73,8 @@ interface AppContextValue {
   saveDaily: (date: string, answer: DailyAnswer) => void;
   updateProfile: (patch: Partial<Profile>) => void;
   updateSettings: (patch: Partial<Settings>) => void;
+  addTrainScene: (dim: string, name: string, hint?: string) => { ok: true; scene: CustomTrainingScene } | { ok: false; message: string };
+  removeTrainScene: (dim: string, key: string) => void;
   deleteRecord: (recordId: string) => void;
   clearRecords: () => void;
   resetAll: () => void;
@@ -141,6 +146,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }));
   }, []);
 
+  const addTrainScene = useCallback((dim: string, name: string, hint?: string) => {
+    const clean = String(name || '').trim().slice(0, 16);
+    if (!dim || !clean) return { ok: false as const, message: '先写一个情境名。' };
+    const list = state.customScenes?.[dim] || [];
+    if (list.some((s) => s.name === clean)) return { ok: false as const, message: '这个名字已经有了。' };
+    if (list.length >= 12) return { ok: false as const, message: '每个训练项最多保存 12 个自定义情境。' };
+    const record: CustomTrainingScene = {
+      key: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      name: clean,
+      hint: String(hint || '').trim().slice(0, 40) || '我自己加的情境',
+      ts: Date.now(),
+    };
+    setState((prev) => {
+      const prevList = prev.customScenes?.[dim] || [];
+      if (prevList.some((s) => s.name === clean) || prevList.length >= 12) return prev;
+      return { ...prev, customScenes: { ...prev.customScenes, [dim]: [record, ...prevList].slice(0, 12) } };
+    });
+    return { ok: true as const, scene: record };
+  }, [state.customScenes]);
+
+  const removeTrainScene = useCallback((dim: string, key: string) => {
+    setState((prev) => ({
+      ...prev,
+      customScenes: { ...prev.customScenes, [dim]: (prev.customScenes?.[dim] || []).filter((s) => s.key !== key) },
+    }));
+  }, []);
+
   const deleteRecord = useCallback((recordId: string) => {
     setState((prev) => ({
       ...prev,
@@ -151,7 +183,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearRecords = useCallback(() => {
-    setState((prev) => ({ ...prev, records: [], practice: [], papers: [], daily: {} }));
+    setState((prev) => ({ ...prev, records: [], practice: [], papers: [], daily: {}, customScenes: {} }));
   }, []);
 
   const resetAll = useCallback(() => {
@@ -176,11 +208,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveDaily,
       updateProfile,
       updateSettings,
+      addTrainScene,
+      removeTrainScene,
       deleteRecord,
       clearRecords,
       resetAll,
     }),
-    [state, avatarPhoto, setAvatarPhoto, addAssessment, updateNote, saveAiInsight, addPractice, addPaper, saveDaily, updateProfile, updateSettings, deleteRecord, clearRecords, resetAll]
+    [state, avatarPhoto, setAvatarPhoto, addAssessment, updateNote, saveAiInsight, addPractice, addPaper, saveDaily, updateProfile, updateSettings, addTrainScene, removeTrainScene, deleteRecord, clearRecords, resetAll]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -118,11 +118,14 @@ export function LineChart({
   color = '#287e5d',
   height = 220,
   showDots = true,
+  max,
 }: {
   data: ChartDatum[];
   color?: string;
   height?: number;
   showDots?: boolean;
+  /** 纵轴上限；不传时按百分制（数据超出 100 时自动放大） */
+  max?: number;
 }) {
   const gradientId = useId().replace(/:/g, '');
   const w = 520;
@@ -130,7 +133,11 @@ export function LineChart({
   const pad = { l: 34, r: 18, t: 18, b: 32 };
   const innerW = w - pad.l - pad.r;
   const innerH = h - pad.t - pad.b;
-  const yFor = (v: number) => pad.t + innerH - (Math.max(0, Math.min(100, v)) / 100) * innerH;
+  // 韦氏标准分、ARP 等非百分制分数按各自满分绘制，避免高分被 100 截断
+  const peak = Math.max(0, ...data.map((d) => d.value));
+  const domainMax = Math.max(max ?? 100, peak ? Math.ceil(peak / 20) * 20 : 0) || 100;
+  const ticks = [0, 1, 2, 3, 4].map((i) => Math.round((domainMax * i) / 4));
+  const yFor = (v: number) => pad.t + innerH - (Math.max(0, Math.min(domainMax, v)) / domainMax) * innerH;
   const xFor = (i: number) => {
     if (data.length <= 1) return pad.l + innerW / 2;
     return pad.l + (i / (data.length - 1)) * innerW;
@@ -149,7 +156,7 @@ export function LineChart({
           <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
-      {[0, 25, 50, 75, 100].map((tick) => (
+      {ticks.map((tick) => (
         <g key={tick}>
           <line x1={pad.l} x2={w - pad.r} y1={yFor(tick)} y2={yFor(tick)} stroke="var(--chart-grid, rgba(42,71,54,.12))" strokeDasharray="3 6" />
           <text x={pad.l - 8} y={yFor(tick) + 4} textAnchor="end" className="chart-tick">{tick}</text>
@@ -179,14 +186,21 @@ function potentiallyShow(
   w: number
 ) {
   if (!showDots) return null;
-  return points.map(([x, y], i) => (
-    <g key={i}>
-      <circle cx={x} cy={y} r="5" fill="var(--card)" stroke={color} strokeWidth="2.5" />
-      {data.length <= 7 && (
-        <text x={x} y={Math.max(12, y - 12)} textAnchor="middle" className="chart-point-label" style={{ fill: color }}>{data[i].value}</text>
-      )}
-    </g>
-  ));
+  return points.map(([x, y], i) => {
+    // 首尾数据点的分值标签向内收，避免与纵轴刻度或卡片边缘重叠
+    const isFirst = i === 0;
+    const isLast = i === data.length - 1;
+    const anchor = data.length > 1 && isFirst ? 'start' : data.length > 1 && isLast ? 'end' : 'middle';
+    const labelX = data.length > 1 && isFirst ? x + 4 : data.length > 1 && isLast ? x - 4 : x;
+    return (
+      <g key={i}>
+        <circle cx={x} cy={y} r="5" fill="var(--card)" stroke={color} strokeWidth="2.5" />
+        {data.length <= 7 && (
+          <text x={labelX} y={Math.max(12, y - 12)} textAnchor={anchor} className="chart-point-label" style={{ fill: color }}>{data[i].value}</text>
+        )}
+      </g>
+    );
+  });
 }
 
 export interface ComboDatum {

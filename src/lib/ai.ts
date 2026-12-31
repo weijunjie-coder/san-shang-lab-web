@@ -266,13 +266,14 @@ export async function generatePracticeReview(record: PracticeRecord, config: Mod
   const evaluation = record.evaluation;
   const trainingItem = getTrainingItem(record.dim);
   const scene = trainingItem?.scenes.find((s) => s.key === record.sceneKey);
+  const sceneQuestion = scene?.question || record.questionSnapshot;
   const cues = [...evaluation.hits.map((h) => h.label), ...evaluation.misses.map((m) => m.label)];
   const reference = evaluation.model.say || evaluation.model.think || '';
   const lines = [
     `训练项：${record.dimName}`,
     `情境：${record.sceneName}`,
     `题目：${record.questionTitle}`,
-    ...(scene?.question ? [`情境原文：${scene.question.scene}`, `你的任务：${scene.question.task}`] : []),
+    ...(sceneQuestion ? [`情境原文：${sceneQuestion.scene}`, `你的任务：${sceneQuestion.task}`] : []),
     `我的回答：${record.answer}`,
     `本地评分要点：${cues.join('、') || '无'}`,
     `本地评分：${evaluation.score}/100（${evaluation.level.label}）`,
@@ -560,4 +561,127 @@ export async function generateAiQuestions(
     }
   }
   return questions;
+}
+
+/** 从智能返回文本里解析自定义试卷对象：兼容代码块、前后多余说明文字，以及只返回数组的情况。 */
+function parseCustomPaperPayload(content: string): { title: string; items: unknown[] } {
+  const cleaned = content.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
+  if (!cleaned) throw new AiError('智能服务返回了空内容，请再试一次。', 'AI_EMPTY');
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    // 模型偶尔会在 JSON 前后加一句说明，这里截取最外层大括号再试一次
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try {
+        parsed = JSON.parse(cleaned.slice(start, end + 1));
+      } catch {
+        parsed = null;
+      }
+    }
+  }
+  // 有些模型只返回题目数组，没有包成 { title, questions }，也予以兼容
+  if (Array.isArray(parsed)) return { title: '', items: parsed };
+  if (parsed && typeof parsed === 'object') {
+    const obj = parsed as Record<string, unknown>;
+    const title = typeof obj.title === 'string' ? obj.title.trim() : '';
+    const raw = Array.isArray(obj.questions) ? obj.questions : Array.isArray(obj.items) ? obj.items : null;
+    if (raw) return { title, items: raw };
+  }
+  throw new AiError('智能服务返回的试卷格式不正确，请再试一次。', 'AI_BAD_JSON');
+}
+
+/** 把模型返回的单个选项转成纯文本：兼容字符串与 { label/text/content } 对象。 */
+function normalizeCustomOption(raw: unknown): string {
+  if (typeof raw === 'string') return raw.trim();
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>;
+    const value = obj.label ?? obj.text ?? obj.content;
+    if (typeof value === 'string') return value.trim();
+  }
+  return '';
+}
+
+/**
+ * 描述出题：按用户的一句话需求生成一套四选一客观题。
+ * 每批最多生成 10 题，按题量拆成多次请求，降低单次输出被截断的风险；
+ * onProgress(done, total) 会在每批完成后回调，供出题页显示进度。
+ */
+export async function generateCustomPaper(
+  description: string,
+  count: number,
+  config: ModelConfig,
+  onProgress?: (done: number, total: number) => void
+): Promise<{ title: string; questions: Question[] }> {
+  const promptText = description.trim();
+  if (promptText.length < 2) throw new AiError('先用一句话描述你想出什么题。', 'BAD_DESCRIPTION');
+  if (!Number.isInteger(count) || count < 1 || count > 50) throw new AiError('描述出题支持 1–50 题，请调整题量。', 'BAD_COUNT');
+
+  const chunkSize = 10;
+  const stamp = Date.now();
+  const questions: Question[] = [];
+  let title = '';
+  // 系统提示词明确输出 JSON 对象结构和四选一格式，和测评出题助手区分开
+  const system = '你是一位中文描述出题助手，擅长根据用户需求编写结构清晰的单项选择题试卷。只输出严格合法的 JSON 对象，不要输出代码块、解释或任何额外文字。题目要具体、专业、可判分，题干清楚无歧义，不要照抄受版权保护的现成题库，同一套卷内不要出现重复题目。';
+
+  for (let offset = 0; offset < count; offset += chunkSize) {
+    const chunkCount = Math.min(chunkSize, count - offset);
+    // 在用户提示里固定写出本批题量，既方便模型控制数量，也方便模拟服务返回对应题数
+    const user = [
+      '【描述出题任务】',
+      `用户需求：${promptText}`,
+      `整套题量：${count} 题`,
+      `本批题量：${chunkCount} 题（第 ${offset + 1}–${offset + chunkCount} 题）`,
+      '题型：四选一单项选择题，每题只有一个明确正确答案。',
+      '每道题格式：{"text":"题干","options":["选项A","选项B","选项C","选项D"],"answer":1}，answer 为正确选项序号 1–4。',
+      '四个选项要完整、互不重复、长度相近，正确答案在 1–4 中分布均匀。',
+      '输出 JSON 对象：{"title":"简短试卷标题（4–14 个字）","questions":[...]}。',
+      `questions 必须恰好包含 ${chunkCount} 个题目对象。`,
+    ].join('\n');
+
+    const response = await requestChat(
+      config,
+      [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+      { temperature: 0.7, maxTokens: Math.min(8000, 1200 + chunkCount * 280) }
+    );
+    const parsed = parseCustomPaperPayload(response.content);
+    if (parsed.title && !title) title = parsed.title.slice(0, 20);
+    if (parsed.items.length < chunkCount) {
+      throw new AiError(`智能服务只返回了 ${parsed.items.length} 道题（需要 ${chunkCount} 道），请再试一次。`, 'AI_TOO_FEW');
+    }
+
+    for (let i = 0; i < chunkCount; i += 1) {
+      const rawItem = parsed.items[i];
+      const obj = (rawItem && typeof rawItem === 'object' ? rawItem : { text: rawItem }) as Record<string, unknown>;
+      const text = String(obj.text || obj.question || '').trim();
+      if (text.length < 4) throw new AiError('智能服务返回的题目内容不完整，请再试一次。', 'AI_BAD_ITEM');
+
+      // 校验四个选项：必须都有文字、互不重复，否则会影响客观判分
+      const rawOptions = Array.isArray(obj.options) ? obj.options : [];
+      const labels = rawOptions.map(normalizeCustomOption);
+      if (labels.length !== 4 || labels.some((label) => label.length < 1) || new Set(labels).size !== 4) {
+        throw new AiError('智能服务返回的选项不完整（需要 4 个互不相同的选项），请再试一次。', 'AI_BAD_OPTION');
+      }
+      const answer = Number(obj.answer ?? obj.correct);
+      if (!Number.isInteger(answer) || answer < 1 || answer > 4) {
+        throw new AiError('智能服务返回的正确答案序号不合法（需要 1–4），请再试一次。', 'AI_BAD_ANSWER');
+      }
+      questions.push({
+        id: `ai_paper_${stamp}_${offset + i + 1}`,
+        text,
+        options: labels.map((label, idx) => ({ label, value: String(idx + 1) })),
+        correct: answer,
+      });
+    }
+    onProgress?.(Math.min(count, offset + chunkCount), count);
+  }
+
+  // 模型没给标题时，用描述的前 12 个字兜底
+  const fallbackTitle = promptText.replace(/\s+/g, ' ').slice(0, 12) || '描述出题练习卷';
+  return { title: title || fallbackTitle, questions };
 }

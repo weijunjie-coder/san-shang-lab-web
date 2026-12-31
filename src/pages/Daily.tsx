@@ -39,18 +39,15 @@ export default function Daily() {
   return (
     <div className="daily-page fortune-daily-page page-enter">
       <PageIntro
-        kicker="每日运势 · 传统文化视角"
-        title="今日运势手账"
-        description="按出生信息与今日干支排一页手账，写一句今天的寄语，也提醒自己绕开小坑。"
+        title="今日运势"
         action={<div className="daily-streak-chip"><CalendarDays size={16} /> {fortune ? fortune.dateLabel : '今天'}</div>}
       />
 
       {!ready ? (
         <section className="paper-card fortune-onboard-card">
           <span className="daily-card-corner" aria-hidden="true"><BookOpen size={75} strokeWidth={0.7} /></span>
-          <p className="section-kicker"><Sparkles size={15} /> 先补全你的出生信息</p>
-          <h2>每日运势会按你的资料自动生成</h2>
-          <p className="fortune-onboard-desc">出生日期决定日柱与日主五行，出生时间用于安时柱，出生城市用于真太阳时校正。这些信息在「我的 → 编辑资料」里填写并保存在本机，之后每天打开都会自动排好当天的手账。</p>
+          <p className="section-kicker"><Sparkles size={15} /> 每日运势</p>
+          <h2>先补全出生信息</h2>
           <Link to="/me?edit=1" className="btn btn-primary">去「我的」补全资料 <ArrowRight size={16} /></Link>
         </section>
       ) : fortune ? (
@@ -102,19 +99,16 @@ export default function Daily() {
                 <span className="lucky-big-number">{fortune.luckyNumber.value}</span>
                 <small><Hash size={13} /> 幸运数字</small>
                 <strong>{fortune.luckyNumber.note} · 属{fortune.luckyNumber.element}</strong>
-                <em>河图五行生成数</em>
               </div>
               <div className="lucky-card">
                 <span className="lucky-big-icon"><Compass size={26} /></span>
                 <small>幸运方位</small>
                 <strong>{fortune.luckyDirection.value}</strong>
-                <em>属{fortune.luckyDirection.element}</em>
               </div>
               <div className="lucky-card">
                 <span className="lucky-big-letter">{fortune.luckyLetter.value}</span>
                 <small><Type size={13} /> 幸运字母</small>
                 <strong>属{fortune.luckyLetter.element}</strong>
-                <em>字母序数配五行</em>
               </div>
               <div className="lucky-card is-wide">
                 <span className="lucky-big-icon"><Gem size={25} /></span>
@@ -127,7 +121,6 @@ export default function Daily() {
             </div>
 
             <div className="daily-foot fortune-foot">
-              <span className="fortune-auto-note"><Sparkles size={13} /> 资料已保存 · 每日自动生成</span>
               <Link to="/fortune" className="text-link">去占卜与术数看看 <ArrowRight size={14} /></Link>
             </div>
           </section>
@@ -151,7 +144,6 @@ export default function Daily() {
               <ul>
                 {fortune.basis.map((line) => <li key={line}>{line}</li>)}
               </ul>
-              <p className="fortune-basis-note">传统文化视角，仅供娱乐与自我观照，不替代现实判断。</p>
             </section>
           </aside>
         </div>

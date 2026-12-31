@@ -29,21 +29,21 @@ const link = async (name) => page.getByRole('link', { name }).first().click();
 
 await go('/');
 console.log('✓ 看板加载');
-assert.equal(await page.locator('.orbit-bubble').count(), 10, '十商星图应有 10 个气泡');
+assert.equal(await page.locator('.orbit-wrap').count(), 0, '看板应已去掉十商星图板块');
 assert.equal(await page.locator('.scrap-card').count(), 0, '未测评时手账板不应钉出任何卡片');
 assert.equal(await page.locator('.scrap-empty').isVisible(), true, '未测评时应显示手账空状态');
 assert.equal(await page.locator('.daily-fortune-card').count(), 1, '首页应有每日运势卡片');
 assert.equal(await page.locator('.assess-card').count(), 0);
 assert.equal(await page.locator('.bottom-nav').isVisible(), false);
 assert.equal(await page.locator('h1').first().isVisible(), true);
-assert.equal(await page.locator('.quick-grid .quick-card').count(), 4, '首页快捷入口应包含情境训练、自主出题、成长趋势与每日一题');
-assert.match(await page.locator('.quick-grid').innerText(), /成长趋势/);
-assert.match(await page.locator('.quick-grid').innerText(), /每日一题/);
-assert.equal(await page.locator('.quick-grid a[href="/train"]').count(), 1, '快捷入口应保留情境训练');
-assert.equal(await page.locator('.quick-grid a[href="/builder"]').count(), 1, '快捷入口应保留自主出题');
-const quickBox = await page.locator('.quick-grid').boundingBox();
-const lowerBox = await page.locator('.dash-lower-grid').boundingBox();
-assert.ok(quickBox.y >= lowerBox.y + lowerBox.height - 1, '快捷入口应保留在你更新后的看板布局中，位于练习日历下方');
+assert.equal(await page.locator('.quick-grid').count(), 0, '看板快捷入口应已全部去掉');
+const trio = page.locator('.dash-lower-grid > .paper-card');
+assert.equal(await trio.count(), 3, '推荐训练、练习日历、最近记录三个板块应同处一排');
+const trioBoxes = await trio.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { y: r.y, w: r.width }; }));
+assert.ok(Math.max(...trioBoxes.map((b) => b.y)) - Math.min(...trioBoxes.map((b) => b.y)) < 2, '三个板块应处于同一横行');
+assert.equal(await page.locator('.dash-lower-grid .training-recommend-card').count(), 1, '同排第一个板块应为推荐训练与训练分数');
+assert.equal(await page.locator('.dash-lower-grid .activity-card').count(), 1, '同排第二个板块应为练习日历');
+assert.equal(await page.locator('.dash-lower-grid .recent-card').count(), 1, '同排第三个板块应为最近记录');
 
 // 每日运势：出生信息统一在「我的 → 编辑资料」里保存，看板与每日运势页自动生成
 await go('/me?edit=1');
@@ -57,40 +57,6 @@ assert.match(await page.locator('.daily-fortune-card .fortune-warning').innerTex
 assert.match(await page.locator('.daily-fortune-card .fortune-quote').innerText(), /今日寄语/);
 assert.equal(await page.locator('.daily-fortune-card input').count(), 0, '每日运势卡片内不应再出现出生信息表单');
 console.log('✓ 每日运势按资料自动生成并展示今日寄语与五样幸运小物');
-
-// 十商星图：仅悬停不转，按住左键拖动才旋转，拖动不误触跳转
-const orbit = page.locator('.orbit-wrap');
-await orbit.scrollIntoViewIfNeeded();
-const box = await orbit.boundingBox();
-const bubblePositions = () => page.locator('.orbit-bubble').evaluateAll((els) => els.map((el) => ({ left: parseFloat(el.style.left), top: parseFloat(el.style.top) })));
-const beforeOrbit = await bubblePositions();
-await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.1);
-await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.5, { steps: 12 });
-await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.9, { steps: 12 });
-await page.waitForTimeout(350);
-const hoverOrbit = await bubblePositions();
-assert.ok(
-  hoverOrbit.every((p, i) => Math.abs(p.left - beforeOrbit[i].left) < 0.5 && Math.abs(p.top - beforeOrbit[i].top) < 0.5),
-  '仅移动鼠标悬停时星图不应旋转'
-);
-const cx = box.x + box.width * 0.5;
-const cy = box.y + box.height * 0.5;
-await page.mouse.move(cx, cy);
-await page.mouse.down({ button: 'left' });
-await page.mouse.move(box.x + box.width * 0.92, box.y + box.height * 0.55, { steps: 16 });
-await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.94, { steps: 16 });
-await page.waitForTimeout(500);
-const afterOrbit = await bubblePositions();
-const moved = afterOrbit.filter((p, i) => Math.abs(p.left - beforeOrbit[i].left) > 1 || Math.abs(p.top - beforeOrbit[i].top) > 1).length;
-assert.ok(moved >= 8, '按住鼠标拖动时十商气泡应沿轨道旋转');
-assert.ok(afterOrbit.every((p) => p.left > 0 && p.left < 100 && p.top > 0 && p.top < 100), '气泡应始终留在轨道范围内');
-await page.mouse.up({ button: 'left' });
-await page.waitForTimeout(180);
-assert.equal(new URL(page.url()).pathname, '/', '拖动旋转后不应误触跳转');
-await page.locator('.orbit-bubble').first().click({ force: true });
-await page.waitForURL('**/assess/quotient/**');
-await go('/');
-console.log('✓ 十商星图按住拖动旋转、悬停不转且点击可跳转');
 
 // 推荐训练做题 + 十商下拉 + 分数组合图（按日期 / 按次数）
 assert.equal(await page.locator('.training-recommend-card').count(), 1, '首页应显示推荐训练做题卡片');
@@ -116,20 +82,13 @@ await page.locator('.fortune-daily-page .fortune-quote').waitFor({ state: 'visib
 assert.match(await page.locator('.fortune-daily-page .fortune-quote').innerText(), /今日寄语/);
 console.log('✓ 每日运势独立页展示今日手账');
 
-// 记录页：22 个正方形测评格子，未测评写“未测评”且点击跳到测评页
+// 记录页：自测画像与训练走势板块均已去掉，只保留统计、筛选与记录列表
 await go('/records');
-assert.equal(await page.locator('.record-square').count(), 22, '记录页应有 22 个测评正方形格子');
-assert.equal(await page.locator('.record-square.is-tested').count(), 0, '未测评时不应有点亮的格子');
-assert.equal(await page.locator('.record-square.is-untested').count(), 22, '没测过的格子也是正方形并写未测评');
-assert.equal((await page.locator('.record-square-untested').first().innerText()).trim(), '未测评');
-assert.equal(await page.locator('.other-portrait-card').count(), 0, '拓展画像卡片已删除');
-assert.equal(await page.locator('.record-trend-card .combo-chart').count(), 1, '训练走势卡应显示组合图');
-assert.match(await page.locator('.record-trend-empty').innerText(), /去练一练/);
-const sq = await page.locator('.record-square').first().boundingBox();
-assert.ok(Math.abs(sq.width - sq.height) <= 2, `测评格子应为正方形: ${sq.width}x${sq.height}`);
-await page.locator('.record-square[data-assessment="mbti"]').click();
-await page.waitForURL('**/assess/assess/mbti');
-console.log('✓ 记录页 22 个正方形测评格子，未测评可跳转');
+assert.equal(await page.locator('.record-portrait-card').count(), 0, '记录页应已去掉自测画像板块');
+assert.equal(await page.locator('.record-square').count(), 0, '记录页不应再出现测评正方形格子');
+assert.equal(await page.locator('.record-trend-card').count(), 0, '记录页应已去掉训练走势卡片');
+assert.equal(await page.locator('.empty-state').isVisible(), true, '没有记录时仍应显示空状态');
+console.log('✓ 记录页已去掉自测画像与训练走势板块');
 
 // 测评列表
 await go('/assess');
@@ -145,7 +104,42 @@ assert.equal(await page.locator('.fortune-group').count(), 8, '占卜与术数�
 await page.getByRole('tab', { name: /^全部/ }).click();
 console.log('✓ 22 项测评、占卜与术数板块与矢量图标');
 
-// 完成一次 12 题的智商测评
+// 十商测评介绍：只保留工具卡片、分数区间与必要的核心信息
+for (const key of ['iq', 'eq', 'fq', 'aq', 'hq', 'de', 'da', 'mq', 'sq', 'wq']) {
+  await go(`/assess/quotient/${key}`);
+  assert.equal(await page.locator('.pro-method').count(), 1, `${key} 应有专业测评方法面板`);
+  assert.ok((await page.locator('.pro-tool-card').count()) >= 1, `${key} 应列出常用专业测评工具`);
+  assert.equal(await page.locator('.pro-note-row').count(), 0, `${key} 不再重复展示分数说明与测评方法小字`);
+  assert.equal(await page.locator('.disclaimer-line').count(), 0, `${key} 不再展示底部免责声明`);
+}
+await go('/assess/quotient/iq');
+assert.match(await page.locator('.pro-method').innerText(), /WAIS/);
+assert.match(await page.locator('.pro-method').innerText(), /WISC/);
+assert.match(await page.locator('.pro-method').innerText(), /瑞文推理测验/);
+assert.equal(await page.locator('.pro-band').count(), 7, '智商介绍应展示 7 个韦氏分数区间');
+assert.match(await page.locator('.pro-bands').innerText(), /均值 100/);
+assert.equal(await page.locator('.variant-card').count(), 2, '智商应可选 WAIS 成人版与 WISC 儿童版');
+assert.match(await page.locator('.variant-picker').innerText(), /韦氏智力测评成人版/);
+assert.match(await page.locator('.variant-picker').innerText(), /韦氏智力测评儿童版/);
+assert.match(await page.locator('.variant-picker').innerText(), /WAIS-IV 结构参考/);
+assert.match(await page.locator('.variant-picker').innerText(), /WISC-V 结构参考/);
+assert.equal(await page.locator('.variant-card-desc').count(), 0, '版本卡片不应再展示长篇讲解');
+assert.equal(await page.locator('.pro-method-disclaimer').count(), 0, '不应再展示长免责声明');
+assert.equal(await page.locator('.pro-bands-note').count(), 0, '不应再展示重复区间说明');
+assert.equal(await page.locator('.basis-caveat').count(), 0, '理论依据内不再重复免责小字');
+await go('/assess/quotient/eq');
+assert.match(await page.locator('.pro-method').innerText(), /Schutte/);
+assert.match(await page.locator('.pro-method').innerText(), /MSCEIT/);
+assert.equal(await page.locator('.variant-card').count(), 2, '情商应可选 EIS 自陈版与 MSCEIT 情景能力版');
+await page.locator('.variant-card', { hasText: 'MSCEIT' }).click();
+assert.ok((await page.locator('.variant-card.is-active').innerText()).includes('MSCEIT'), '应能切换到 MSCEIT 情景能力版');
+await go('/assess/quotient/fq');
+assert.equal(await page.locator('.variant-card').count(), 2, '财商应可选理财观念自评与财经知识测验');
+assert.match(await page.locator('.variant-picker').innerText(), /财经知识测验/);
+console.log('✓ 十商专业测评方法、专业性版本选择与智商 WAIS/WISC 分数区间');
+
+// 完成一次 32 题的智商测评
+await go('/assess');
 await page.locator('a.assess-card[href="/assess/quotient/iq"]').click();
 await page.waitForURL('**/assess/quotient/iq');
 assert.equal(await page.locator('.detail-hero h1').innerText(), '智商');
@@ -153,25 +147,31 @@ assert.equal(await page.getByText('怎么读结果', { exact: true }).count(), 0
 assert.equal(await page.getByText('适合什么时候测', { exact: true }).count(), 0, '应移除“适合什么时候测”');
 await page.getByRole('button', { name: /本地题库/ }).click();
 await page.waitForURL('**/quiz/quotient/iq');
-await page.locator('.likert-option').first().waitFor({ state: 'visible' });
-for (let i = 0; i < 12; i += 1) {
-  await page.locator('.likert-option').last().click();
-  if (i < 11) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
+await page.locator('.binary-option').first().waitFor({ state: 'visible' });
+assert.equal(await page.locator('.binary-option').count(), 4, 'WAIS 简化版应为四选一客观题');
+assert.match(await page.locator('.quiz-count').innerText(), /\/ 32/, '详尽版应使用整套 32 题');
+for (let i = 0; i < 32; i += 1) {
+  await page.locator('.binary-option').first().click();
+  if (i < 31) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
   else await page.getByRole('button', { name: /提交并查看结果/ }).click();
 }
 await page.waitForURL('**/result/**');
 await page.locator('.result-score-line').waitFor({ state: 'visible' });
 assert.match(await page.locator('h1').first().innerText(), /智商/);
 assert.match(await page.locator('.result-score-line strong').innerText(), /^\d+$/);
+assert.match(await page.locator('.result-score-line').innerText(), /参考指数/, '智商结果应显示非诊断参考指数而非百分制');
+assert.match(await page.locator('.result-score-note').innerText(), /答对 \d+ \/ 32 题/, '结果应说明客观题答对数量');
+const iqResult = (await state()).records[0].result;
+assert.equal(iqResult.variantKey, 'wais', '应记录采用的 WAIS 版本');
+assert.ok(iqResult.overall >= 40 && iqResult.overall <= 160, '韦氏估算标准分应在合理区间');
 assert.equal((await state()).records.length, 1);
 assert.equal(await page.locator('.dim-row').count(), 4, '结果应有四个子维度');
 assert.equal(await page.locator('.action-item').count(), 3, '结果应有三条行动建议');
-console.log('✓ 完成智商测评并生成结果', await page.locator('.result-score-line strong').innerText());
+console.log('✓ 完成 WAIS 成人版测评并按标准分与区间解读', await page.locator('.result-score-line strong').innerText());
 
-// 首页星图更新
+// 首页手账板更新
 await go('/');
-assert.match(await page.locator('.orbit-bubble.is-tested').first().innerText(), /智商/);
-assert.match(await page.locator('.orbit-bubble.is-tested strong').innerText(), /^\d+$/);
+assert.equal(await page.locator('.orbit-bubble').count(), 0, '看板不应再出现十商星图气泡');
 assert.equal(await page.locator('.scrap-card').count(), 1, '只应钉出已测评的项目');
 assert.match(await page.locator('.scrap-card').first().innerText(), /智商/);
 assert.match(await page.locator('.scrap-card .scrap-value').first().innerText(), /^\d+分$/);
@@ -211,18 +211,9 @@ console.log('✓ 推荐训练卡片同步训练分数与时长');
 await go('/records');
 assert.equal(await page.locator('.record-row').count(), 2, '应显示 1 条测评 + 1 条训练');
 assert.equal(await page.locator('.record-group').count(), 1);
-assert.equal(await page.locator('.record-portrait-card').count(), 2, '记录页应为测评画像方格 + 训练走势两张卡片');
-assert.equal(await page.locator('.record-square.is-tested').count(), 1, '只点亮已测的智商');
-assert.equal(await page.locator('.record-square.is-untested').count(), 21, '其余 21 格写未测评');
-assert.match(await page.locator('.record-square[data-assessment="iq"] .assess-done').innerText(), /^\d+$/);
-assert.equal(await page.locator('.record-trend-card select option').count(), 10, '训练走势卡可下拉选择十商');
-await page.locator('.record-trend-card select').selectOption('eq');
-assert.ok(await page.locator('.record-trend-card .combo-chart rect').count() >= 1, '有训练记录时应出现分数柱');
-assert.ok(await page.locator('.record-trend-card .chart-bar-label').count() >= 1, '训练走势柱顶应标记分数');
-await page.locator('.record-trend-card .chart-mode-toggle button', { hasText: '次数' }).click();
-assert.match(await page.locator('.record-trend-card .training-chart-foot').innerText(), /单次得分/);
-assert.equal(await page.locator('.record-trend-card .forecast-chart').count(), 0, '不再使用线性回归预测图');
-console.log('✓ 记录页汇总测评与训练，测评方格与训练走势同步');
+assert.equal(await page.locator('.record-portrait-card').count(), 0, '记录页不应再出现自测画像卡片');
+assert.equal(await page.locator('.record-trend-card').count(), 0, '记录页不应再出现训练走势卡片');
+console.log('✓ 记录页汇总测评与训练记录');
 
 // 自主出题
 await go('/builder');
@@ -256,11 +247,11 @@ await page.waitForURL('**/result/**');
 assert.match(await page.locator('.mbti-type-line strong').innerText(), /^[EI][SN][TF][JP]$/);
 console.log('✓ MBTI 测评生成类型', await page.locator('.mbti-type-line strong').innerText());
 
-// 记录页：MBTI 正方形画像显示四字母类型
+// 记录页：测评、训练、自主出题和 MBTI 都进入统一记录列表
 await go('/records');
-assert.equal(await page.locator('.record-square.is-tested').count(), 2, '应点亮智商与 MBTI 两格');
-assert.match(await page.locator('.record-square[data-assessment="mbti"] .assess-done').innerText(), /^[EI][SN][TF][JP]$/, 'MBTI 正方形应显示四字母类型');
-console.log('✓ 记录页 MBTI 正方形画像显示类型');
+assert.equal(await page.locator('.record-row').count(), 4, '应显示智商、训练、自主出题与 MBTI 四条记录');
+assert.equal(await page.locator('.record-portrait-card').count(), 0, '记录页保持不显示自测画像板块');
+console.log('✓ 记录页汇总各类记录');
 
 // 16 型图鉴
 await go('/types');
@@ -276,6 +267,9 @@ await go('/trend?key=iq');
 assert.equal(await page.locator('.trend-chart-card').count(), 1);
 await go('/me');
 assert.equal(await page.locator('.quotient-tile.is-on').count(), 1);
+const tileSizes = await page.locator('.quotient-tile').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }));
+assert.equal(new Set(tileSizes).size, 1, `商值地图 10 个单元格尺寸应统一：${[...new Set(tileSizes)].join(', ')}`);
+assert.equal(await page.locator('.quotient-tile-icon').count(), 10, '每个商值单元格都应有图标');
 assert.equal(await page.locator('.profile-stat').count(), 3, '我的页顶部个人卡应并排展示三项统计');
 await page.getByRole('button', { name: '深色' }).click();
 assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
@@ -294,7 +288,7 @@ await page.waitForTimeout(100);
 assert.equal((await state()).practice.length, before - 1, '删除记录应同步到本机状态');
 console.log('✓ 删除记录');
 
-// 记录页：多日训练数据在同一套组合图上显示分值标签，并支持按次数视图
+// 首页推荐训练卡：多日训练数据仍显示分数柱、数值标签并支持按次数视图
 await page.evaluate(() => {
   const st = JSON.parse(localStorage.getItem('zihua-web-state-v1'));
   const now = Date.now();
@@ -313,17 +307,16 @@ await page.evaluate(() => {
   st.practice = [mk('trend1', 3, 55), mk('trend2', 2, 62), mk('trend3', 1, 70)];
   localStorage.setItem('zihua-web-state-v1', JSON.stringify(st));
 });
-await page.reload({ waitUntil: 'networkidle' });
-await page.locator('.record-trend-card select').selectOption('eq');
+await go('/records');
+assert.equal(await page.locator('.record-trend-card').count(), 0, '记录页不再显示训练走势卡片');
+await go('/');
+await page.locator('.training-recommend-card select').selectOption('eq');
 await page.waitForTimeout(250);
-assert.equal(await page.locator('.record-trend-card .combo-chart rect').count(), 3, '三个训练日应有三根分数柱');
-assert.equal(await page.locator('.record-trend-card .chart-bar-label').count(), 3, '每根柱子顶部都应有分值');
-assert.match(await page.locator('.record-trend-card .training-chart-stat').innerText(), /3 次 · 均分 \d+/);
-assert.match(await page.locator('.record-trend-card .training-chart-head').innerText(), /按日期/);
-await page.locator('.record-trend-card .chart-mode-toggle button', { hasText: '次数' }).click();
-assert.match(await page.locator('.record-trend-card .training-chart-head').innerText(), /按次数/);
-assert.equal(await page.locator('.record-trend-card .chart-bar-label').count(), 3, '按次数视图每根柱子也应有分值');
-console.log('✓ 记录页训练走势组合图（按日期/按次数 + 柱顶分值）');
+assert.equal(await page.locator('.training-recommend-card .combo-chart rect').count(), 3, '三个训练日应有三根分数柱');
+assert.equal(await page.locator('.training-recommend-card .chart-bar-label').count(), 3, '每根柱子顶部都应有分值');
+await page.locator('.training-recommend-card .chart-mode-toggle button', { hasText: '次数' }).click();
+assert.match(await page.locator('.training-recommend-card .training-chart-foot').innerText(), /单次得分/);
+console.log('✓ 推荐训练卡组合图（按日期/按次数 + 柱顶分值）');
 
 // 移动端路由 + 无横向溢出
 const mobile = await context.newPage();

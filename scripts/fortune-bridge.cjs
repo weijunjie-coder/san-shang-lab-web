@@ -19,5 +19,7 @@ module.exports = {
   readingsExtra: require('../../san-shang-lab/packages/fortune/lib/fortune/readings/extra.js'),
   farm: require('../../san-shang-lab/packages/fortune/lib/fortune/farm/index.js'),
   dayun: require('../../san-shang-lab/packages/fortune/lib/fortune/bazi/dayun.js'),
-  localExtras: require('../../san-shang-lab/packages/fortune/lib/fortune/local-extras.js')
+  localExtras: require('../../san-shang-lab/packages/fortune/lib/fortune/local-extras.js'),
+  face: require('../../san-shang-lab/packages/fortune/lib/fortune/face/index.js'),
+  aiBrief: require('../../san-shang-lab/packages/fortune/lib/fortune/ai-brief.js')
 };

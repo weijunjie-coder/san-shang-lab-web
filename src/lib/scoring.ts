@@ -52,22 +52,102 @@ export function quotientLevel(percent: number): Level {
   return LEVELS.find((l) => percent >= l.min! && percent <= l.max!) || LEVELS[LEVELS.length - 1];
 }
 
+function bandFromList(bands: { min: number; max: number; label: string; text: string; advice?: string }[], value: number): Level {
+  return (
+    bands.find((band) => value >= band.min && value <= band.max) || {
+      min: bands[bands.length - 1].min,
+      max: bands[bands.length - 1].max,
+      label: bands[bands.length - 1].label,
+      text: bands[bands.length - 1].text,
+      advice: bands[bands.length - 1].advice,
+    }
+  );
+}
+
+function isChoiceQuestion(q: Question): boolean {
+  return Boolean(q.options && typeof q.correct === 'number');
+}
+
 export function computeQuotientResult(
   meta: QuotientMeta,
   questions: Question[],
-  answers: Record<string, number>
+  answers: Record<string, number>,
+  variantKey?: string
 ): QuotientResult {
+  // 找到本次采用的版本与计分配置；未指定时退回商值本身的默认百分制配置
+  const variant = variantKey ? meta.variants?.find((v) => v.key === variantKey) : undefined;
+  const scoring = variant?.scoring || meta.scoring;
+  const mode = scoring?.mode || 'percent';
+  const answeredQs = questions.filter((q) => typeof answers[q.id] === 'number');
+  const allChoice = answeredQs.length > 0 && answeredQs.every(isChoiceQuestion);
+
+  // 各子维度统一换算到 0–100，供雷达图与强弱项比较；客观题按答对比例计分
   const subs = meta.subs
     .map((sub) => {
       const list = questions.filter((q) => q.sub === sub.key);
       const answered = list.filter((q) => typeof answers[q.id] === 'number');
-      let sum = 0;
-      answered.forEach((q) => (sum += scoreOf(q, answers[q.id])));
-      const percent = toPercent(sum, answered.length);
+      if (!answered.length) return null;
+      let percent = 0;
+      if (answered.some(isChoiceQuestion)) {
+        const correct = answered.filter((q) => q.correct === answers[q.id]).length;
+        percent = Math.round((correct / answered.length) * 100);
+      } else {
+        let sum = 0;
+        answered.forEach((q) => (sum += scoreOf(q, answers[q.id])));
+        percent = toPercent(sum, answered.length);
+      }
       return { key: sub.key, name: sub.name, count: answered.length, percent, level: quotientLevel(percent) };
     })
-    .filter((s) => s.count > 0);
-  const overall = subs.length ? Math.round(subs.reduce((s, d) => s + d.percent, 0) / subs.length) : 0;
+    .filter((s): s is NonNullable<typeof s> => s !== null);
+
+  let overall = 0;
+  let percent = 0;
+  let scoreMax: number | undefined;
+  let correctCount: number | undefined;
+  let scoreNote = '';
+
+  if (mode === 'iq') {
+    // 韦氏标准分近似映射：以 60% 正确率对应均值 100，每 1% 正确率折算 1 分，夹在 40–160
+    const total = answeredQs.length;
+    correctCount = answeredQs.filter((q) => q.correct === answers[q.id]).length;
+    const ratio = total ? correctCount / total : 0;
+    overall = Math.round(100 + (ratio - 0.6) * 100);
+    overall = Math.min(160, Math.max(40, overall));
+    percent = Math.round(ratio * 100);
+    scoreMax = undefined;
+    scoreNote = `答对 ${correctCount} / ${total} 题 · 估算标准分（均值 100，标准差 15）`;
+  } else if (mode === 'linear') {
+    // 线性总分（如 ARP 0–200）：把自评题 1–5 平均分线性拉伸到 0–200
+    let sum = 0;
+    answeredQs.forEach((q) => (sum += scoreOf(q, answers[q.id])));
+    const count = answeredQs.length || 1;
+    const max = scoring?.max || 200;
+    overall = Math.round(((sum / count - 1) / 4) * max);
+    overall = Math.min(max, Math.max(0, overall));
+    percent = Math.round((overall / max) * 100);
+    scoreMax = max;
+    scoreNote = `${count} 道自评题，按 0–${max} 换算`;
+  } else {
+    // 百分制：MSCEIT 情景客观题按正确率，自评题按 Likert 平均分换算
+    if (allChoice) {
+      correctCount = answeredQs.filter((q) => q.correct === answers[q.id]).length;
+      overall = Math.round((correctCount / answeredQs.length) * 100);
+      // 按版本区分客观题名称，让财经知识测验与 MSCEIT 情景题的解读文案各自对应
+      const choiceLabel = variant?.key === 'msceit' ? '情景能力题' : variant?.key === 'test' ? '财经知识题' : '客观题';
+      scoreNote = `答对 ${correctCount} / ${answeredQs.length} 题 · 按${choiceLabel}正确率计分`;
+    } else {
+      let sum = 0;
+      answeredQs.forEach((q) => (sum += scoreOf(q, answers[q.id])));
+      overall = toPercent(sum, answeredQs.length);
+      scoreNote = `${answeredQs.length} 道自评题 · 百分制自评得分`;
+    }
+    percent = overall;
+    scoreMax = scoring?.max || 100;
+  }
+
+  // 按该工具对应的分数区间找出等级与解读
+  const defaultBands = LEVELS.map((l) => ({ min: l.min ?? 0, max: l.max ?? 100, label: l.label, text: l.text, advice: '' }));
+  const level = bandFromList(scoring?.bands?.length ? scoring.bands : defaultBands, overall);
   const sorted = subs.slice().sort((a, b) => a.percent - b.percent);
   const weakest = sorted[0];
   const strongest = sorted[sorted.length - 1];
@@ -75,7 +155,19 @@ export function computeQuotientResult(
     mode: 'quotient',
     kind: 'quotient',
     overall,
-    level: quotientLevel(overall),
+    percent,
+    scoreMax,
+    scoreLabel: variant?.scoring?.label || scoring?.label || '百分制得分',
+    scoreNote,
+    variantKey: variant?.key,
+    variantName: variant?.name,
+    // 有版本时用该版本对应工具；其余商值回退到介绍里列出的首个专业工具缩写
+    toolName: variant?.tool || (meta.method?.tools || []).slice(0, 2).map((t) => t.abbr || t.name).join(' / ') || undefined,
+    correctCount,
+    questionCount: answeredQs.length,
+    bandText: level.text,
+    bandAdvice: level.advice,
+    level,
     subs,
     strongest: strongest?.key || '',
     weakest: weakest?.key || '',
@@ -256,7 +348,7 @@ export function quotientActions(meta: QuotientMeta, result: QuotientResult): Quo
     }
   });
   const common = (bank.common || []).filter((t) => !used.has(t));
-  const start = Math.max(0, Math.min(common.length - 1, Math.floor(result.overall / 34)));
+  const start = Math.max(0, Math.min(common.length - 1, Math.floor((result.percent ?? result.overall) / 34)));
   for (let i = 0; i < common.length && chosen.length < 3; i += 1) {
     chosen.push({ text: common[(start + i) % common.length], tag: '通用' });
   }

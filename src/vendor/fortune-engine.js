@@ -10037,6 +10037,835 @@ var require_local_extras = __commonJS({
   }
 });
 
+// ../san-shang-lab/packages/fortune/lib/fortune/face/palm.js
+var require_palm = __commonJS({
+  "../san-shang-lab/packages/fortune/lib/fortune/face/palm.js"(exports, module) {
+    var PALM_TYPES = {
+      metal: {
+        name: "\u91D1\u5F62\u638C",
+        trait: "\u65B9\u6574\u575A\u5B9E\uFF0C\u9AA8\u8282\u5206\u660E",
+        body: "\u638C\u578B\u65B9\u6B63\u3001\u6307\u8282\u6E05\u695A\u6709\u529B\uFF0C\u4F20\u7EDF\u5F52\u4E3A\u91D1\u5F62\u3002\u8FD9\u4E00\u578B\u91CD\u5728\u7ED3\u6784\u611F\u4E0E\u6267\u884C\u529B\uFF0C\u9047\u4E8B\u5148\u60F3\u7740\u628A\u89C4\u5219\u7ACB\u8D77\u6765\u3002",
+        strength: "\u505A\u4E8B\u6709\u6761\u7406\uFF0C\u4EA4\u4ED8\u7A33\u5B9A\u3002",
+        caution: "\u6807\u51C6\u8BA2\u5F97\u504F\u9AD8\u65F6\uFF0C\u5BB9\u6613\u5BF9\u7EC6\u8282\u8FC7\u5EA6\u8BA1\u8F83\u3002"
+      },
+      wood: {
+        name: "\u6728\u5F62\u638C",
+        trait: "\u638C\u957F\u6307\u957F\uFF0C\u6E05\u7626",
+        body: "\u638C\u4E0E\u6307\u90FD\u504F\u957F\uFF0C\u6574\u4F53\u6E05\u7626\uFF0C\u4F20\u7EDF\u5F52\u4E3A\u6728\u5F62\u3002\u8FD9\u4E00\u578B\u91CD\u5728\u751F\u957F\u4E0E\u5EF6\u5C55\uFF0C\u5BF9\u8FD8\u6CA1\u6210\u5F62\u7684\u4E8B\u6700\u6709\u8010\u5FC3\u3002",
+        strength: "\u957F\u671F\u6295\u5165\u7684\u8010\u529B\u597D\u3002",
+        caution: "\u540C\u65F6\u94FA\u5F00\u7684\u4E8B\u60C5\u591A\uFF0C\u6536\u5C3E\u5E38\u88AB\u63A8\u540E\u3002"
+      },
+      water: {
+        name: "\u6C34\u5F62\u638C",
+        trait: "\u638C\u8089\u67D4\u8F6F\uFF0C\u6307\u8179\u9971\u6EE1",
+        body: "\u638C\u8089\u504F\u8F6F\u3001\u6307\u8179\u5706\u6DA6\uFF0C\u4F20\u7EDF\u5F52\u4E3A\u6C34\u5F62\u3002\u8FD9\u4E00\u578B\u91CD\u5728\u6D41\u52A8\u4E0E\u611F\u77E5\uFF0C\u5BF9\u73AF\u5883\u7684\u53D8\u5316\u6BD4\u8F83\u654F\u9510\u3002",
+        strength: "\u9002\u5E94\u529B\u5F3A\uFF0C\u5584\u4E8E\u5BDF\u89C9\u6C14\u6C1B\u3002",
+        caution: "\u7ACB\u573A\u5BB9\u6613\u88AB\u73AF\u5883\u5E26\u8D70\uFF0C\u9700\u8981\u523B\u610F\u5B9A\u951A\u3002"
+      },
+      fire: {
+        name: "\u706B\u5F62\u638C",
+        trait: "\u4E0A\u5BBD\u4E0B\u7A84\uFF0C\u638C\u8272\u504F\u7EA2",
+        body: "\u638C\u4E0A\u5BBD\u4E0B\u7A84\u3001\u989C\u8272\u504F\u7EA2\uFF0C\u4F20\u7EDF\u5F52\u4E3A\u706B\u5F62\u3002\u8FD9\u4E00\u578B\u91CD\u5728\u5916\u663E\u4E0E\u70ED\u529B\uFF0C\u8D77\u52BF\u5FEB\u3002",
+        strength: "\u5E26\u52A8\u529B\u5F3A\uFF0C\u5BB9\u6613\u70B9\u706B\u3002",
+        caution: "\u70ED\u5EA6\u9000\u5F97\u4E5F\u5FEB\uFF0C\u4E2D\u6BB5\u5BB9\u6613\u5931\u901F\u3002"
+      },
+      earth: {
+        name: "\u571F\u5F62\u638C",
+        trait: "\u638C\u539A\u638C\u5BBD\uFF0C\u8089\u539A\u65B9\u6B63",
+        body: "\u638C\u539A\u800C\u5BBD\u3001\u8089\u8D28\u9971\u6EE1\uFF0C\u4F20\u7EDF\u5F52\u4E3A\u571F\u5F62\u3002\u8FD9\u4E00\u578B\u91CD\u5728\u627F\u8F7D\u4E0E\u7A33\u5B9A\uFF0C\u80FD\u628A\u91CD\u590D\u7684\u4E8B\u505A\u4E0B\u53BB\u3002",
+        strength: "\u7A33\u5F97\u4F4F\uFF0C\u662F\u56E2\u961F\u91CC\u7684\u6258\u5E95\u89D2\u8272\u3002",
+        caution: "\u60EF\u6027\u5927\uFF0C\u8F6C\u5411\u7684\u6210\u672C\u6BD4\u4E00\u822C\u4EBA\u9AD8\u3002"
+      }
+    };
+    var LINES = {
+      life: {
+        name: "\u751F\u547D\u7EBF",
+        alias: "\u5730\u7EB9",
+        base: "\u8D77\u4E8E\u62C7\u98DF\u6307\u4E4B\u95F4\uFF0C\u73AF\u62B1\u62C7\u6307\u6839\u90E8\u800C\u4E0B",
+        long: "\u7EBF\u957F\u800C\u6E05\u6670\uFF1A\u4F20\u7EDF\u8BFB\u4F5C\u7CBE\u529B\u50A8\u5907\u8F83\u8DB3\uFF0C\u6062\u590D\u529B\u5F3A\uFF0C\u9002\u5408\u957F\u7EBF\u6295\u5165\u3002",
+        short: "\u7EBF\u504F\u77ED\uFF1A\u4F20\u7EDF\u8BFB\u4F5C\u7CBE\u529B\u96C6\u4E2D\uFF0C\u9002\u5408\u77ED\u5468\u671F\u3001\u9AD8\u4E13\u6CE8\u7684\u4E8B\uFF0C\u6CE8\u610F\u4E0D\u8981\u900F\u652F\u3002",
+        broken: "\u7EBF\u6709\u65AD\u7EED\uFF1A\u4F20\u7EDF\u8BFB\u4F5C\u72B6\u6001\u8D77\u4F0F\uFF0C\u9047\u4E8B\u9700\u8981\u4E3B\u52A8\u5B89\u6392\u4F11\u606F\u3002"
+      },
+      wisdom: {
+        name: "\u667A\u6167\u7EBF",
+        alias: "\u4EBA\u7EB9",
+        base: "\u8D77\u4E8E\u751F\u547D\u7EBF\u9644\u8FD1\uFF0C\u6A2A\u5411\u638C\u4E2D",
+        long: "\u7EBF\u957F\u800C\u5E73\u76F4\uFF1A\u504F\u7406\u6027\uFF0C\u5224\u65AD\u8BB2\u4F9D\u636E\uFF0C\u9002\u5408\u9700\u8981\u5206\u6790\u7684\u65B9\u5411\u3002",
+        short: "\u7EBF\u504F\u77ED\uFF1A\u60F3\u6CD5\u843D\u5F97\u5FEB\uFF0C\u66F4\u770B\u91CD\u80FD\u4E0D\u80FD\u9A6C\u4E0A\u505A\uFF0C\u4E0D\u592A\u7EA0\u7ED3\u524D\u63D0\u3002",
+        broken: "\u7EBF\u6709\u65AD\u7EED\uFF1A\u6CE8\u610F\u529B\u5BB9\u6613\u88AB\u65B0\u4E1C\u897F\u6253\u65AD\uFF0C\u9700\u8981\u5916\u90E8\u7ED3\u6784\u5B88\u4F4F\u8282\u594F\u3002"
+      },
+      emotion: {
+        name: "\u611F\u60C5\u7EBF",
+        alias: "\u5929\u7EB9",
+        base: "\u8D77\u4E8E\u5C0F\u6307\u4E0B\u65B9\uFF0C\u6A2A\u5411\u5EF6\u5C55",
+        long: "\u7EBF\u957F\u800C\u5E73\u7F13\uFF1A\u60C5\u7EEA\u8868\u8FBE\u7A33\u5B9A\uFF0C\u5BB9\u6613\u8BA9\u4EBA\u5B89\u5FC3\u3002",
+        short: "\u7EBF\u504F\u77ED\uFF1A\u60C5\u7EEA\u6765\u5F97\u76F4\u63A5\uFF0C\u53BB\u5F97\u4E5F\u5FEB\uFF0C\u4E0D\u8BB0\u9694\u591C\u7684\u4E8B\u3002",
+        broken: "\u7EBF\u6709\u65AD\u7EED\uFF1A\u5BF9\u5173\u7CFB\u7684\u611F\u53D7\u53D8\u5316\u660E\u663E\uFF0C\u9700\u8981\u5728\u5173\u952E\u5904\u8BF4\u6E05\u695A\u3002"
+      }
+    };
+    function classifyType(traits) {
+      var set = {};
+      (traits || []).forEach(function(t) {
+        set[t] = true;
+      });
+      if (set.square && set.bone) return "metal";
+      if (set.long && set.thin) return "wood";
+      if (set.soft) return "water";
+      if (set.red || set.narrow) return "fire";
+      if (set.wide || set.thick) return "earth";
+      if (set.square) return "metal";
+      if (set.long) return "wood";
+      return null;
+    }
+    function buildPalmReading(input) {
+      var source = input || {};
+      var typeKey = classifyType(source.traits);
+      var sections = [];
+      if (typeKey) {
+        var t = PALM_TYPES[typeKey];
+        sections.push({
+          title: t.name + " \xB7 " + t.trait,
+          body: t.body,
+          evidence: "\u7279\u5F81\u6807\u7B7E\uFF1A" + (source.traits || []).join("\u3001")
+        });
+        sections.push({ title: "", body: "\u4F18\u52BF\uFF1A" + t.strength, evidence: "" });
+        sections.push({ title: "", body: "\u7559\u610F\uFF1A" + t.caution, evidence: "" });
+      } else {
+        sections.push({
+          title: "\u638C\u578B\u672A\u5F52\u7C7B",
+          body: "\u5F53\u524D\u6CA1\u6709\u8DB3\u591F\u6E05\u6670\u7684\u638C\u578B\u7279\u5F81\uFF0C\u65E0\u6CD5\u5F52\u5165\u4F20\u7EDF\u4E94\u5F62\u3002\u53EF\u4EE5\u6362\u4E00\u5F20\u5149\u7EBF\u66F4\u597D\u3001\u624B\u638C\u644A\u5E73\u7684\u7167\u7247\u518D\u8BD5\u3002",
+          evidence: ""
+        });
+      }
+      var lines = source.lineState || {};
+      ["life", "wisdom", "emotion"].forEach(function(key) {
+        var state = lines[key];
+        if (!state) return;
+        var meta = LINES[key];
+        var text = meta[state];
+        if (!text) return;
+        sections.push({
+          title: meta.name + "\uFF08" + meta.alias + "\uFF09",
+          body: text,
+          evidence: meta.base
+        });
+      });
+      return {
+        typeKey,
+        typeName: typeKey ? PALM_TYPES[typeKey].name : "",
+        lineCount: Object.keys(lines).filter(function(k) {
+          return !!lines[k];
+        }).length,
+        hand: source.hand || "",
+        sections
+      };
+    }
+    function buildVisionPrompt(input) {
+      var opt = input || {};
+      var gender = opt.gender === "female" ? "\u5973\u751F" : "\u7537\u751F";
+      var hand = opt.hand === "left" ? "\u5DE6\u624B" : "\u53F3\u624B";
+      return [
+        "\u4F60\u662F\u624B\u76F8\u89E3\u8BFB\u5E08\u5085\uFF0C\u8BC6\u522B\u8FD9\u5F20\u624B\u638C\u7167\u7247\u3002",
+        "\u6211\u662F" + gender + "\uFF0C\u8BE5\u56FE\u7247\u662F" + hand + "\u624B\u638C\u7167\u7247\u3002",
+        "\u91CD\u70B9\u89E3\u8BFB\u59FB\u7F18\u5A5A\u59FB\u3001\u6027\u683C\u3001\u4E8B\u4E1A\u3001\u5065\u5EB7\uFF1B\u5DE6\u624B\u770B\u5148\u5929\u5FC3\u6027\uFF0C\u53F3\u624B\u770B\u540E\u5929\u53D1\u5C55\u3002",
+        "\u8BED\u8A00\u81EA\u7136\uFF0C\u4E0D\u8981\u6781\u7AEF\u51F6\u65AD\u3002\u4E0D\u8981\u51FA\u73B0\u591A\u4F59\u7B26\u53F7\uFF0C\u5206\u70B9\u56DE\u7B54\uFF0C\u683C\u5F0F\u6574\u9F50\u7EDF\u4E00\u3002",
+        "",
+        "\u5982\u679C\u7167\u7247\u4E0D\u662F\u624B\u638C\uFF0C\u6216\u7EB9\u8DEF\u5B8C\u5168\u65E0\u6CD5\u8FA8\u8BA4\uFF0C\u8BF7\u53EA\u56DE\u4E00\u53E5\u8BDD\u8BF4\u660E\u7167\u7247\u65E0\u6CD5\u8FA8\u8BA4\uFF0C\u4E0D\u8981\u7F16\u9020\u3002"
+      ].join("\n");
+    }
+    module.exports = {
+      PALM_TYPES,
+      LINES,
+      classifyType,
+      buildPalmReading,
+      buildVisionPrompt
+    };
+  }
+});
+
+// ../san-shang-lab/packages/fortune/lib/fortune/face/home.js
+var require_home = __commonJS({
+  "../san-shang-lab/packages/fortune/lib/fortune/face/home.js"(exports, module) {
+    var GUA = {
+      kan: { name: "\u574E", direction: "\u5317", element: "water", trine: "\u4E1C\u56DB" },
+      zhen: { name: "\u9707", direction: "\u4E1C", element: "wood", trine: "\u4E1C\u56DB" },
+      zhen2: { name: "\u5DFD", direction: "\u4E1C\u5357", element: "wood", trine: "\u4E1C\u56DB" },
+      li: { name: "\u79BB", direction: "\u5357", element: "fire", trine: "\u4E1C\u56DB" },
+      kun: { name: "\u5764", direction: "\u897F\u5357", element: "earth", trine: "\u897F\u56DB" },
+      dui: { name: "\u5151", direction: "\u897F", element: "metal", trine: "\u897F\u56DB" },
+      qian: { name: "\u4E7E", direction: "\u897F\u5317", element: "metal", trine: "\u897F\u56DB" },
+      gen: { name: "\u826E", direction: "\u4E1C\u5317", element: "earth", trine: "\u897F\u56DB" }
+    };
+    var SIT_DIRECTIONS = [
+      { key: "kan", name: "\u574E", label: "\u5750\u5317\u671D\u5357", from: 337.5, to: 22.5 },
+      { key: "gen", name: "\u826E", label: "\u5750\u4E1C\u5317\u671D\u897F\u5357", from: 22.5, to: 67.5 },
+      { key: "zhen", name: "\u9707", label: "\u5750\u4E1C\u671D\u897F", from: 67.5, to: 112.5 },
+      { key: "zhen2", name: "\u5DFD", label: "\u5750\u4E1C\u5357\u671D\u897F\u5317", from: 112.5, to: 157.5 },
+      { key: "li", name: "\u79BB", label: "\u5750\u5357\u671D\u5317", from: 157.5, to: 202.5 },
+      { key: "kun", name: "\u5764", label: "\u5750\u897F\u5357\u671D\u4E1C\u5317", from: 202.5, to: 247.5 },
+      { key: "dui", name: "\u5151", label: "\u5750\u897F\u671D\u4E1C", from: 247.5, to: 292.5 },
+      { key: "qian", name: "\u4E7E", label: "\u5750\u897F\u5317\u671D\u4E1C\u5357", from: 292.5, to: 337.5 }
+    ];
+    var YOUNIAN = {
+      kan: {
+        "\u5317": "\u4F0F\u4F4D",
+        "\u4E1C\u5317": "\u4E94\u9B3C",
+        "\u4E1C": "\u5929\u533B",
+        "\u4E1C\u5357": "\u751F\u6C14",
+        "\u5357": "\u5EF6\u5E74",
+        "\u897F\u5357": "\u7EDD\u547D",
+        "\u897F": "\u7978\u5BB3",
+        "\u897F\u5317": "\u516D\u715E"
+      },
+      gen: {
+        "\u5317": "\u4E94\u9B3C",
+        "\u4E1C\u5317": "\u4F0F\u4F4D",
+        "\u4E1C": "\u516D\u715E",
+        "\u4E1C\u5357": "\u7EDD\u547D",
+        "\u5357": "\u7978\u5BB3",
+        "\u897F\u5357": "\u751F\u6C14",
+        "\u897F": "\u5EF6\u5E74",
+        "\u897F\u5317": "\u5929\u533B"
+      },
+      zhen: {
+        "\u5317": "\u5929\u533B",
+        "\u4E1C\u5317": "\u516D\u715E",
+        "\u4E1C": "\u4F0F\u4F4D",
+        "\u4E1C\u5357": "\u5EF6\u5E74",
+        "\u5357": "\u751F\u6C14",
+        "\u897F\u5357": "\u7978\u5BB3",
+        "\u897F": "\u7EDD\u547D",
+        "\u897F\u5317": "\u4E94\u9B3C"
+      },
+      zhen2: {
+        "\u5317": "\u751F\u6C14",
+        "\u4E1C\u5317": "\u7EDD\u547D",
+        "\u4E1C": "\u5EF6\u5E74",
+        "\u4E1C\u5357": "\u4F0F\u4F4D",
+        "\u5357": "\u5929\u533B",
+        "\u897F\u5357": "\u4E94\u9B3C",
+        "\u897F": "\u516D\u715E",
+        "\u897F\u5317": "\u7978\u5BB3"
+      },
+      li: {
+        "\u5317": "\u5EF6\u5E74",
+        "\u4E1C\u5317": "\u7978\u5BB3",
+        "\u4E1C": "\u751F\u6C14",
+        "\u4E1C\u5357": "\u5929\u533B",
+        "\u5357": "\u4F0F\u4F4D",
+        "\u897F\u5357": "\u516D\u715E",
+        "\u897F": "\u4E94\u9B3C",
+        "\u897F\u5317": "\u7EDD\u547D"
+      },
+      kun: {
+        "\u5317": "\u7EDD\u547D",
+        "\u4E1C\u5317": "\u751F\u6C14",
+        "\u4E1C": "\u7978\u5BB3",
+        "\u4E1C\u5357": "\u4E94\u9B3C",
+        "\u5357": "\u516D\u715E",
+        "\u897F\u5357": "\u4F0F\u4F4D",
+        "\u897F": "\u5929\u533B",
+        "\u897F\u5317": "\u5EF6\u5E74"
+      },
+      dui: {
+        "\u5317": "\u7978\u5BB3",
+        "\u4E1C\u5317": "\u5EF6\u5E74",
+        "\u4E1C": "\u7EDD\u547D",
+        "\u4E1C\u5357": "\u516D\u715E",
+        "\u5357": "\u4E94\u9B3C",
+        "\u897F\u5357": "\u5929\u533B",
+        "\u897F": "\u4F0F\u4F4D",
+        "\u897F\u5317": "\u751F\u6C14"
+      },
+      qian: {
+        "\u5317": "\u516D\u715E",
+        "\u4E1C\u5317": "\u5929\u533B",
+        "\u4E1C": "\u4E94\u9B3C",
+        "\u4E1C\u5357": "\u7978\u5BB3",
+        "\u5357": "\u7EDD\u547D",
+        "\u897F\u5357": "\u5EF6\u5E74",
+        "\u897F": "\u751F\u6C14",
+        "\u897F\u5317": "\u4F0F\u4F4D"
+      }
+    };
+    var STAR_NOTE = {
+      "\u4F0F\u4F4D": "\u4E0E\u5B85\u540C\u6C14\uFF0C\u4E3B\u5E73\u7A33\uFF0C\u9002\u5408\u4F5C\u4E3A\u65E5\u5E38\u6D3B\u52A8\u6216\u9759\u5904\u7684\u533A\u57DF\u3002",
+      "\u751F\u6C14": "\u6728\u6C14\u5916\u53D1\uFF0C\u4E3B\u751F\u53D1\uFF0C\u9002\u5408\u9700\u8981\u6D3B\u529B\u548C\u542F\u7528\u7684\u4F4D\u7F6E\u3002",
+      "\u5929\u533B": "\u4E3B\u8C03\u517B\u4E0E\u4FEE\u590D\uFF0C\u9002\u5408\u4F11\u606F\u3001\u9759\u517B\u7684\u533A\u57DF\u3002",
+      "\u5EF6\u5E74": "\u4E3B\u548C\u5408\uFF0C\u9002\u5408\u591A\u4EBA\u5171\u5904\u7684\u533A\u57DF\u3002",
+      "\u516D\u715E": "\u6C14\u504F\u6EDE\uFF0C\u9002\u5408\u505A\u50A8\u85CF\u6216\u8FC7\u6E21\u7A7A\u95F4\u3002",
+      "\u4E94\u9B3C": "\u6C14\u504F\u6025\uFF0C\u4F20\u7EDF\u4E0A\u4E0D\u5B9C\u4E45\u5750\uFF0C\u5B9C\u505A\u77ED\u65F6\u6D3B\u52A8\u7A7A\u95F4\u3002",
+      "\u7EDD\u547D": "\u4E0E\u5B85\u76F8\u6096\uFF0C\u9002\u5408\u5B8C\u5168\u529F\u80FD\u7684\u533A\u57DF\uFF0C\u5982\u536B\u6D74\u3001\u50A8\u85CF\u3002",
+      "\u7978\u5BB3": "\u6C14\u504F\u6563\uFF0C\u9002\u5408\u901A\u98CE\u6216\u8FC7\u9053\u3002"
+    };
+    function guaOfDegree(degree) {
+      var d = Number(degree);
+      if (!isFinite(d)) return null;
+      d = (d % 360 + 360) % 360;
+      for (var i = 0; i < SIT_DIRECTIONS.length; i += 1) {
+        var s = SIT_DIRECTIONS[i];
+        if (s.from < s.to) {
+          if (d >= s.from && d < s.to) return s;
+        } else {
+          if (d >= s.from || d < s.to) return s;
+        }
+      }
+      return null;
+    }
+    function guaOfName(name) {
+      var n = String(name || "").trim();
+      for (var i = 0; i < SIT_DIRECTIONS.length; i += 1) {
+        if (SIT_DIRECTIONS[i].name === n) return SIT_DIRECTIONS[i];
+      }
+      return null;
+    }
+    function lifeGua(year, gender) {
+      var y = Math.floor(Number(year));
+      if (!isFinite(y) || y < 1900 || y > 2100) return null;
+      var tail = y % 100;
+      var raw;
+      if (gender === "female") {
+        raw = (tail - 4) % 9;
+        if (raw <= 0) raw += 9;
+      } else {
+        raw = (100 - tail) % 9;
+        if (raw === 0) raw = 9;
+      }
+      var MAP = {
+        1: { key: "kan", name: "\u574E", trine: "\u4E1C\u56DB" },
+        2: { key: "kun", name: "\u5764", trine: "\u897F\u56DB" },
+        3: { key: "zhen", name: "\u9707", trine: "\u4E1C\u56DB" },
+        4: { key: "zhen2", name: "\u5DFD", trine: "\u4E1C\u56DB" },
+        5: gender === "female" ? { key: "gen", name: "\u826E", trine: "\u897F\u56DB" } : { key: "kun", name: "\u5764", trine: "\u897F\u56DB" },
+        6: { key: "qian", name: "\u4E7E", trine: "\u897F\u56DB" },
+        7: { key: "dui", name: "\u5151", trine: "\u897F\u56DB" },
+        8: { key: "gen", name: "\u826E", trine: "\u897F\u56DB" },
+        9: { key: "li", name: "\u79BB", trine: "\u4E1C\u56DB" }
+      };
+      var m = MAP[raw];
+      if (!m) return null;
+      return {
+        num: raw,
+        key: m.key,
+        name: m.name,
+        trine: m.trine,
+        note: raw === 5 ? "\u4F59\u6570\u843D\u4E2D\u5BAB\uFF0C\u4F20\u7EDF\u4E0A\u7537\u5BC4\u5764\u3001\u5973\u5BC4\u826E" : ""
+      };
+    }
+    function buildHomeReading(input) {
+      var source = input || {};
+      var sit = source.sitName ? guaOfName(source.sitName) : guaOfDegree(source.degree);
+      if (!sit) return null;
+      var g = GUA[sit.key];
+      var sections = [];
+      sections.push({
+        title: "\u5750" + sit.name + " \xB7 " + sit.label,
+        body: "\u4EE5\u5750\u5C71\u5B9A\u5B85\uFF0C\u5C5E" + g.trine + "\u5B85\u3002\u5BA2\u5385\u4E0E\u4E3B\u8981\u6D3B\u52A8\u533A\u57DF\u671D\u5411" + g.direction + "\u4E00\u4FA7\u3002",
+        evidence: "\u516B\u5B85\u4EE5\u5750\u5C71\u4E3A\u51C6\uFF0C\u5750\u5411\u4E0E\u671D\u5411\u76F8\u5DEE 180 \u5EA6"
+      });
+      var table = YOUNIAN[sit.key];
+      if (table) {
+        var cells = Object.keys(table).map(function(dir) {
+          return { direction: dir, star: table[dir], note: STAR_NOTE[table[dir]] || "" };
+        });
+        var ORDER = ["\u751F\u6C14", "\u5929\u533B", "\u5EF6\u5E74", "\u4F0F\u4F4D", "\u516D\u715E", "\u4E94\u9B3C", "\u7978\u5BB3", "\u7EDD\u547D"];
+        cells.sort(function(a, b) {
+          return ORDER.indexOf(a.star) - ORDER.indexOf(b.star);
+        });
+        sections.push({
+          title: "\u4E5D\u661F\u65B9\u4F4D\u5BF9\u7167",
+          body: "\u4F20\u7EDF\u516B\u5B85\u628A\u4F4F\u5B85\u5206\u4E3A\u516B\u4E2A\u65B9\u4F4D\uFF0C\u5404\u914D\u4E00\u4E2A\u661F\u540D\uFF0C\u7528\u6765\u5BF9\u5E94\u4E0D\u540C\u7684\u4F7F\u7528\u529F\u80FD\u3002",
+          evidence: "",
+          cells
+        });
+      }
+      if (source.birthYear) {
+        var life = lifeGua(source.birthYear, source.gender);
+        if (life) {
+          var same = life.trine === g.trine;
+          sections.push({
+            title: "\u547D\u5366\u5BF9\u7167\uFF1A" + life.name + "\u5366 \xB7 " + life.trine + "\u547D",
+            body: "\u4F60\u7684\u547D\u5366\u5C5E" + life.trine + "\uFF0C\u8FD9\u5957\u623F\u5B50\u5C5E" + g.trine + "\u5B85\u3002" + (same ? "\u4E24\u8005\u540C\u5C5E\u4E00\u7CFB\uFF0C\u4F20\u7EDF\u4E0A\u89C6\u4E3A\u76F8\u5408\uFF0C\u5C45\u4F4F\u7684\u9002\u914D\u5EA6\u8F83\u9AD8\u3002" : "\u4E24\u8005\u5206\u5C5E\u4E0D\u540C\u7CFB\uFF0C\u4F20\u7EDF\u4E0A\u79F0\u4E3A\u300C\u4E1C\u897F\u6DF7\u5B85\u300D\uFF0C\u5B9E\u8DF5\u4E2D\u66F4\u591A\u9760\u623F\u95F4\u529F\u80FD\u5206\u914D\u6765\u8C03\u8282\uFF0C\u5E76\u4E0D\u4EE3\u8868\u4E0D\u80FD\u4F4F\u3002") + (life.note ? "\uFF08" + life.note + "\uFF09" : ""),
+            evidence: source.birthYear + " \u5E74\u751F \xB7 \u547D\u5366" + life.name
+          });
+        }
+      }
+      return {
+        sitKey: sit.key,
+        sitName: sit.name,
+        sitLabel: sit.label,
+        trine: g.trine,
+        direction: g.direction,
+        sections
+      };
+    }
+    function buildVisionPrompt(input) {
+      var opt = input || {};
+      var sit = opt.sitName ? String(opt.sitName) : "";
+      var lines = [
+        "\u4F60\u662F\u9633\u5B85\u89E3\u8BFB\u5E08\u5085\uFF0C\u8BC6\u522B\u8FD9\u5F20\u623F\u5C4B\u6237\u578B\u56FE\u3002"
+      ];
+      if (sit) {
+        lines.push("\u672C\u5B85\u5750" + sit + "\u5411" + oppositeOf(sit) + "\u3002");
+      }
+      lines.push(
+        "\u91CD\u70B9\u89E3\u8BFB\u683C\u5C40\u3001\u91C7\u5149\u901A\u98CE\u3001\u52A8\u7EBF\u3001\u5C45\u4F4F\u8212\u9002\u5EA6\u56DB\u4E2A\u65B9\u9762\uFF1B\u7ED3\u5408\u516B\u5B85\u7684\u5750\u5411\u5173\u7CFB\uFF0C\u8BF4\u660E\u5404\u533A\u57DF\u9002\u5408\u627F\u62C5\u7684\u529F\u80FD\u3002",
+        "\u6BCF\u9879\u4E0D\u8D85\u8FC7\u4E09\u53E5\u8BDD\uFF0C\u4E0D\u8981\u5C55\u5F00\u957F\u7BC7\u8BBA\u8FF0\u3002",
+        "\u8BED\u8A00\u81EA\u7136\uFF0C\u4E0D\u8981\u6781\u7AEF\u51F6\u65AD\u3002\u4E0D\u8981\u51FA\u73B0\u591A\u4F59\u7B26\u53F7\uFF0C\u5206\u70B9\u56DE\u7B54\uFF0C\u683C\u5F0F\u6574\u9F50\u7EDF\u4E00\u3002",
+        "",
+        "\u5982\u679C\u7167\u7247\u4E0D\u662F\u6237\u578B\u56FE\u6216\u623F\u5C4B\uFF0C\u6216\u683C\u5C40\u5B8C\u5168\u65E0\u6CD5\u8FA8\u8BA4\uFF0C\u8BF7\u53EA\u56DE\u4E00\u53E5\u8BDD\u8BF4\u660E\u65E0\u6CD5\u8FA8\u8BA4\uFF0C\u4E0D\u8981\u7F16\u9020\u3002"
+      );
+      return lines.join("\n");
+    }
+    var OPPOSITE = {
+      "\u574E": "\u79BB",
+      "\u79BB": "\u574E",
+      "\u9707": "\u5151",
+      "\u5151": "\u9707",
+      "\u826E": "\u5764",
+      "\u5764": "\u826E",
+      "\u5DFD": "\u4E7E",
+      "\u4E7E": "\u5DFD"
+    };
+    function oppositeOf(sitName) {
+      return OPPOSITE[String(sitName || "").trim()] || "";
+    }
+    module.exports = {
+      GUA,
+      SIT_DIRECTIONS,
+      YOUNIAN,
+      STAR_NOTE,
+      guaOfDegree,
+      guaOfName,
+      lifeGua,
+      buildHomeReading,
+      buildVisionPrompt
+    };
+  }
+});
+
+// ../san-shang-lab/packages/fortune/lib/fortune/face/index.js
+var require_face = __commonJS({
+  "../san-shang-lab/packages/fortune/lib/fortune/face/index.js"(exports, module) {
+    var palm = require_palm();
+    var home = require_home();
+    function readPalm(input) {
+      var source = input || {};
+      var reading = palm.buildPalmReading(source);
+      if (!reading) return null;
+      return {
+        kind: "palm",
+        typeName: reading.typeName,
+        sections: reading.sections,
+        aiText: source.aiText || "",
+        prompt: palm.buildVisionPrompt(source.hand || "")
+      };
+    }
+    function readHome(input) {
+      var source = input || {};
+      var reading = home.buildHomeReading(source);
+      if (!reading) return null;
+      return {
+        kind: "home",
+        sitName: reading.sitName,
+        sitLabel: reading.sitLabel,
+        trine: reading.trine,
+        sections: reading.sections,
+        aiText: source.aiText || "",
+        prompt: home.buildVisionPrompt()
+      };
+    }
+    module.exports = {
+      readPalm,
+      readHome,
+      palm,
+      home,
+      PALM_TYPES: palm.PALM_TYPES,
+      SIT_DIRECTIONS: home.SIT_DIRECTIONS,
+      lifeGua: home.lifeGua,
+      guaOfDegree: home.guaOfDegree
+    };
+  }
+});
+
+// ../san-shang-lab/packages/fortune/lib/fortune/ai-brief.js
+var require_ai_brief = __commonJS({
+  "../san-shang-lab/packages/fortune/lib/fortune/ai-brief.js"(exports, module) {
+    var meta = require_meta();
+    var baziWuxing = require_wuxing();
+    var SEGMENT_MAX = 180;
+    var BRIEF_MAX = 1100;
+    function str(value) {
+      if (value === null || value === void 0) return "";
+      return String(value).replace(/\s+/g, " ").trim();
+    }
+    function cut(text, max) {
+      const t = String(text || "");
+      const limit = max || SEGMENT_MAX;
+      if (t.length <= limit) return t;
+      return t.slice(0, limit - 1) + "\u2026";
+    }
+    function add(lines, label, value) {
+      const text = cut(str(value));
+      if (!text) return;
+      lines.push((label ? label + "\uFF1A" : "") + text);
+    }
+    function genericCollect(obj, lines, depth) {
+      if (!obj || depth > 3) return;
+      if (Array.isArray(obj)) {
+        obj.slice(0, 8).forEach(function(item) {
+          genericCollect(item, lines, depth + 1);
+        });
+        return;
+      }
+      if (typeof obj !== "object") return;
+      const readable = [
+        "title",
+        "name",
+        "fullName",
+        "summary",
+        "headline",
+        "body",
+        "read",
+        "reading",
+        "text",
+        "note",
+        "evidence",
+        "advice",
+        "label",
+        "level",
+        "trait",
+        "god"
+      ];
+      readable.forEach(function(key) {
+        if (typeof obj[key] === "string" && str(obj[key])) {
+          add(lines, "", obj[key]);
+        }
+      });
+      ["items", "sections", "detail", "blocks"].forEach(function(key) {
+        if (obj[key]) genericCollect(obj[key], lines, depth + 1);
+      });
+    }
+    function buildBazi(result, lines) {
+      const p = result.pillars || {};
+      const names = ["year", "month", "day", "hour"].map(function(k) {
+        return p[k] && p[k].name;
+      }).filter(Boolean);
+      if (names.length) add(lines, "\u56DB\u67F1", names.join(" / "));
+      if (p.day && p.day.gan) add(lines, "\u65E5\u4E3B", p.day.gan);
+      try {
+        const w = baziWuxing.computeWuxing(result);
+        if (w && w.percents) {
+          const labels = { metal: "\u91D1", wood: "\u6728", water: "\u6C34", fire: "\u706B", earth: "\u571F" };
+          const parts = ["metal", "wood", "water", "fire", "earth"].map(function(key) {
+            return labels[key] + (w.percents[key] || 0) + "%";
+          });
+          add(lines, "\u4E94\u884C\u5360\u6BD4", parts.join(" "));
+          if (w.strongest) add(lines, "\u4E94\u884C\u6700\u9AD8", labels[w.strongest] + "\uFF08" + (w.percents[w.strongest] || 0) + "%\uFF09");
+          if (w.weakest) add(lines, "\u4E94\u884C\u6700\u4F4E", labels[w.weakest] + "\uFF08" + (w.percents[w.weakest] || 0) + "%\uFF09");
+          if (w.dayMaster && w.dayMaster.name) add(lines, "\u65E5\u4E3B\u4E94\u884C", w.dayMaster.name);
+          add(lines, "\u8BF4\u660E", "\u4E94\u884C\u5360\u6BD4\u53EA\u662F\u5929\u5E72\u5730\u652F\u7684\u52A0\u6743\u6570\u91CF\u5206\u5E03\uFF0C\u4E0D\u662F\u65FA\u8870\u3001\u559C\u7528\u795E\u6216\u8C03\u5019\u7ED3\u8BBA\u3002");
+        }
+      } catch (e) {
+      }
+      if (result.solarTime) {
+        add(lines, "\u771F\u592A\u9633\u65F6", result.solarTime.correctedHour + ":" + (result.solarTime.correctedMinute || 0));
+      }
+    }
+    function buildDayun(result, lines) {
+      if (result.startAge) {
+        add(lines, "\u8D77\u8FD0", result.startAge + " \u5C81 \xB7 " + (result.forward ? "\u987A\u6392" : "\u9006\u6392") + (result.startTerm ? " \xB7 \u8D77\u8FD0\u8282 " + result.startTerm : ""));
+      }
+      const luck = Array.isArray(result.luck) ? result.luck : [];
+      if (luck.length) {
+        add(lines, "\u5927\u8FD0\u6B65\u9AA4", luck.map(function(x) {
+          return (x.name || "") + "\uFF08" + x.startYear + "-" + x.endYear + "\uFF09";
+        }).join("\uFF0C"));
+      }
+      if (result.current) add(lines, "\u5F53\u524D\u5927\u8FD0", (result.current.name || "") + "\uFF08" + result.current.startYear + "-" + result.current.endYear + "\uFF09");
+    }
+    function buildName(result, lines) {
+      add(lines, "\u59D3\u540D", result.fullName);
+      const strokes = Array.isArray(result.strokeList) ? result.strokeList : [];
+      if (strokes.length) {
+        add(lines, "\u5EB7\u7199\u7B14\u753B", strokes.map(function(x) {
+          return x.char + x.strokes + "\u753B";
+        }).join(" "));
+      }
+      const grids = Array.isArray(result.gridList) ? result.gridList : [];
+      if (grids.length) {
+        add(lines, "\u4E94\u683C", grids.map(function(x) {
+          return (x.label || "") + x.value + "\uFF08" + (x.role || "") + "\uFF09";
+        }).join("\uFF0C"));
+      }
+      if (result.sancai) {
+        add(lines, "\u4E09\u624D", (result.sancai.label || "") + "\uFF1A" + (result.sancai.note || ""));
+      }
+    }
+    function buildHexagramLike(result, lines) {
+      const benName = result.ben ? result.ben.fullName || result.ben.name : "";
+      const bianName = result.bian ? result.bian.fullName || result.bian.name : "";
+      const huName = result.hu ? result.hu.fullName || result.hu.name : "";
+      if (benName) add(lines, "\u672C\u5366", benName + (result.ben.reading ? "\uFF1A" + result.ben.reading : ""));
+      if (bianName) add(lines, "\u53D8\u5366", bianName + (result.bian.reading ? "\uFF1A" + result.bian.reading : ""));
+      if (huName) add(lines, "\u4E92\u5366", huName);
+      if (result.dongYao && result.dongYao.length) add(lines, "\u52A8\u723B", result.dongYao.join("\u3001"));
+      if (result.moving) add(lines, "\u52A8\u723B", "\u7B2C " + result.moving + " \u723B");
+      if (result.relationName) add(lines, "\u4F53\u7528\u5173\u7CFB", result.relationName);
+      if (result.body && result.body.name) add(lines, "\u4F53\u5366", result.body.name + (result.body.elementName || ""));
+      if (result.use && result.use.name) add(lines, "\u7528\u5366", result.use.name + (result.use.elementName || ""));
+      if (result.readingGuide) {
+        add(lines, "\u89E3\u8BFB\u6807\u9898", result.readingGuide.title);
+        add(lines, "\u89E3\u8BFB\u6B63\u6587", result.readingGuide.body);
+        add(lines, "\u89E3\u8BFB\u4F9D\u636E", result.readingGuide.evidence);
+      }
+      if (Array.isArray(result.sections)) {
+        result.sections.slice(0, 4).forEach(function(sec) {
+          add(lines, sec.title || "\u89E3\u8BFB", sec.body);
+        });
+      }
+      if (Array.isArray(result.symbols)) {
+        add(lines, "\u8C61\u4E49", result.symbols.map(function(x) {
+          return x.label + "\uFF1A" + x.value;
+        }).join("\uFF1B"));
+      }
+    }
+    function buildDatePick(result, lines) {
+      add(lines, "\u4E8B\u9879", result.subjectName);
+      if (result.start && result.end) add(lines, "\u67E5\u8BE2\u8303\u56F4", result.start + " \u81F3 " + result.end + "\uFF08\u5171 " + (result.totalDays || "") + " \u5929\uFF09");
+      const preferred = Array.isArray(result.preferred) ? result.preferred : [];
+      if (preferred.length) {
+        add(lines, "\u63A8\u8350\u65E5\u671F", preferred.map(function(x) {
+          return x.date + "\uFF08" + (x.jianchu || "") + "\u65E5\uFF09";
+        }).join("\uFF0C"));
+      } else {
+        add(lines, "\u63A8\u8350\u65E5\u671F", "\u8303\u56F4\u5185\u6CA1\u6709\u660E\u663E\u504F\u5B9C\u7684\u65E5\u671F");
+      }
+      if (Array.isArray(result.items) && result.items.length) {
+        add(lines, "\u9010\u65E5\u6982\u89C8", result.items.slice(0, 10).map(function(x) {
+          return x.date + " " + (x.tag || "") + " " + (x.jianchu || "");
+        }).join("\uFF1B"));
+      }
+    }
+    function buildTarot(cards, lines) {
+      if (!Array.isArray(cards)) return;
+      cards.forEach(function(card) {
+        add(lines, card.position || "\u724C\u9762", (card.name || "") + "\uFF08" + (card.reversed ? "\u9006\u4F4D" : "\u6B63\u4F4D") + "\uFF09" + (card.keywordsText ? " \u5173\u952E\u8BCD\uFF1A" + card.keywordsText : "") + (card.text ? " \u724C\u4E49\uFF1A" + card.text : ""));
+      });
+    }
+    function buildZiwei(result, lines) {
+      if (result.lunar) add(lines, "\u519C\u5386", result.lunar.month + " \u6708 " + result.lunar.day + " \u65E5");
+      add(lines, "\u4E94\u884C\u5C40", result.bureau);
+      if (result.lifePalace) add(lines, "\u547D\u5BAB", result.lifePalace.gan + result.lifePalace.zhi);
+      if (result.bodyPalace) add(lines, "\u8EAB\u5BAB", result.bodyPalace.zhi);
+      if (result.bodyPalace && result.bodyPalace.name) add(lines, "\u8EAB\u5BAB\u6240\u5728", result.bodyPalace.name);
+      const palaces = Array.isArray(result.palaces) ? result.palaces : [];
+      if (palaces.length) {
+        const chosen = palaces.filter(function(p) {
+          return p.isLife || p.isBody || p.stars && p.stars.length;
+        }).slice(0, 6);
+        chosen.forEach(function(p) {
+          add(lines, p.name || "\u5BAB\u4F4D", p.stars && p.stars.length ? p.stars.join("\u3001") : "\u7A7A\u5BAB");
+        });
+      }
+    }
+    function buildNatal(result, lines) {
+      if (result.sun) add(lines, "\u592A\u9633", result.sun.name + " " + result.sun.degree + "\xB0");
+      if (result.moon) add(lines, "\u6708\u4EAE", result.moon.name + " " + result.moon.degree + "\xB0");
+      if (result.ascendant) add(lines, "\u4E0A\u5347", result.ascendant.name + " " + result.ascendant.degree + "\xB0");
+      if (result.elements && result.elements.percents) {
+        const labels = { fire: "\u706B", earth: "\u571F", air: "\u98CE", water: "\u6C34" };
+        const parts = ["fire", "earth", "air", "water"].map(function(key) {
+          return labels[key] + (result.elements.percents[key] || 0) + "%";
+        });
+        add(lines, "\u5143\u7D20\u5206\u5E03", parts.join(" "));
+      }
+      if (Array.isArray(result.houses) && result.houses.length) {
+        add(lines, "\u5341\u4E8C\u5BAB", result.houses.slice(0, 12).map(function(h) {
+          return h.name;
+        }).join("\u3001"));
+      }
+      add(lines, "\u8BF4\u660E", result.note);
+    }
+    function buildZodiac(result, lines) {
+      const sign = result.sign || result;
+      add(lines, "\u661F\u5EA7", sign.name);
+      if (Array.isArray(sign.traits)) add(lines, "\u7279\u8D28", sign.traits.join("\u3001"));
+      if (sign.summary) add(lines, "\u8BF4\u660E", sign.summary);
+    }
+    function buildPlay(itemId, result, lines) {
+      if (itemId === "dream") {
+        add(lines, "\u68A6\u5883\u60C5\u7EEA", result.emotionText);
+        if (Array.isArray(result.items)) {
+          result.items.forEach(function(sec) {
+            add(lines, sec.title || "\u68A6\u5883", sec.body + (sec.psyc ? "\uFF08\u5FC3\u7406\u53C2\u8003\uFF1A" + sec.psyc + "\uFF09" : "") + (sec.hint ? " \u63D0\u793A\uFF1A" + sec.hint : ""));
+          });
+        }
+        return;
+      }
+      if (itemId === "glyph") {
+        add(lines, "\u6D4B\u5B57", result.char);
+        if (result.radicalName) add(lines, "\u90E8\u9996", result.radicalName + "\u90E8");
+        if (result.elementName) add(lines, "\u4E94\u884C", result.elementName);
+        if (Array.isArray(result.items)) {
+          result.items.forEach(function(sec) {
+            add(lines, sec.title || "\u5B57\u4E49", sec.body + (sec.evidence ? "\uFF08\u4F9D\u636E\uFF1A" + sec.evidence + "\uFF09" : ""));
+          });
+        }
+        return;
+      }
+      if (itemId === "lot") {
+        add(lines, "\u7B7E\u53F7", "\u7B2C " + result.no + " \u7B7E");
+        add(lines, "\u7B7E\u4F4D", result.level);
+        add(lines, "\u7B7E\u9898", result.title);
+        add(lines, "\u7B7E\u8BD7", result.poem);
+        add(lines, "\u7B7E\u89E3", result.read);
+        return;
+      }
+      add(lines, "\u603B\u4F53", result.summary);
+      if (Array.isArray(result.detail)) {
+        result.detail.forEach(function(x) {
+          add(lines, "\u7B2C " + x.index + " \u63B7", x.name + "\uFF1A" + x.read);
+        });
+      }
+    }
+    function buildTheme(result, lines) {
+      if (result.compat) {
+        add(lines, result.compat.title || "\u5408\u76D8", result.compat.body);
+        if (result.compat.evidence) add(lines, "\u4F9D\u636E", result.compat.evidence);
+        if (Array.isArray(result.compat.detail)) add(lines, "\u7EC6\u8282", result.compat.detail.slice(0, 4).join("\uFF1B"));
+      }
+      if (Array.isArray(result.items)) {
+        result.items.forEach(function(sec) {
+          add(lines, sec.title || "\u89E3\u8BFB", sec.body + (sec.evidence ? "\uFF08\u4F9D\u636E\uFF1A" + sec.evidence + "\uFF09" : ""));
+          if (Array.isArray(sec.detail) && sec.detail.length) add(lines, "\u7EC6\u8282", sec.detail.slice(0, 4).join("\uFF1B"));
+        });
+      }
+      add(lines, "\u5C0F\u7ED3", result.summary);
+    }
+    function buildFarm(itemId, result, lines) {
+      add(lines, "\u8282\u6C14", result.termName);
+      if (result.hou) add(lines, "\u7269\u5019", result.hou);
+      if (result.seasonName) add(lines, "\u5B63\u8282\u5730\u533A", result.seasonName + " \xB7 " + (result.regionName || ""));
+      if (result.crops) add(lines, "\u5F53\u5B63\u4F5C\u7269", result.crops);
+      if (result.harvest) add(lines, "\u6536\u6210\u53C2\u8003", result.harvest);
+      if (result.farm) add(lines, "\u519C\u4E8B\u5EFA\u8BAE", result.farm);
+      if (result.note) add(lines, "\u8BF4\u660E", result.note);
+      if (itemId === "harvest" && result.startDate) {
+        add(lines, "\u8D77\u4E8E", result.startDate.month + " \u6708 " + result.startDate.day + " \u65E5");
+      }
+    }
+    function buildXiaoliuren(result, lines) {
+      add(lines, "\u843D\u5BAB", result.god);
+      if (result.detail) {
+        add(lines, "\u7279\u5F81", result.detail.trait);
+        add(lines, "\u4E94\u884C\u65B9\u4F4D", (result.detail.element || "") + " \xB7 " + (result.detail.direction || "") + (result.detail.color ? " \xB7 \u8272" + result.detail.color : ""));
+      }
+      add(lines, "\u638C\u8BC0", result.read);
+      if (result.input) {
+        add(lines, "\u8D77\u8BFE", "\u519C\u5386" + result.input.lunarMonth + "\u6708" + result.input.lunarDay + "\u65E5 \xB7 \u7B2C" + result.input.hourBranch + "\u4F4D\u65F6\u8FB0");
+      }
+    }
+    function buildComprehensive(result, lines) {
+      add(lines, "\u6838\u5FC3\u7ED3\u8BBA", result.headline);
+      add(lines, "\u603B\u8FF0", result.summary);
+      if (result.identity) {
+        add(lines, "\u672C\u547D\u4FE1\u606F", (result.identity.yinYang || "") + (result.identity.elementName || "") + " \xB7 \u65E5\u4E3B " + (result.identity.gan || "") + " \xB7 \u6700\u65FA " + (result.identity.strongestName || ""));
+        add(lines, "\u8EAB\u4EFD\u6982\u62EC", result.identity.identity);
+      }
+      if (Array.isArray(result.facts)) {
+        add(lines, "\u5173\u952E\u4E8B\u5B9E", result.facts.slice(0, 6).map(function(x) {
+          return x.label + "\uFF1A" + x.value;
+        }).join("\uFF1B"));
+      }
+      if (result.gap) {
+        add(lines, "\u843D\u5DEE", (result.gap.label || "") + " " + (result.gap.type || "") + "\uFF1A" + (result.gap.description || ""));
+        if (result.gap.advice) add(lines, "\u843D\u5DEE\u5EFA\u8BAE", result.gap.advice);
+      }
+      if (result.stage) {
+        add(lines, "\u5F53\u524D\u9636\u6BB5", (result.stage.stageLabel || "") + "\uFF1A" + (result.stage.body || ""));
+      }
+      if (Array.isArray(result.actions)) add(lines, "\u53EF\u6267\u884C\u5EFA\u8BAE", result.actions.slice(0, 4).join("\uFF1B"));
+      if (result.industry && Array.isArray(result.industry.hints)) {
+        add(lines, "\u65B9\u5411\u53C2\u8003", result.industry.hints.slice(0, 3).map(function(x) {
+          return (x.direction || "") + "\uFF08" + (x.reason || "") + "\uFF09";
+        }).join("\uFF1B"));
+      }
+      if (result.wuxingReading && Array.isArray(result.wuxingReading.sections)) {
+        add(lines, "\u4E94\u884C\u8BE6\u8FF0", result.wuxingReading.sections.slice(0, 2).map(function(s) {
+          return s.body;
+        }).join(" "));
+      }
+      if (result.shishenReading && Array.isArray(result.shishenReading.sections)) {
+        add(lines, "\u5341\u795E\u7ED3\u6784", result.shishenReading.sections.slice(0, 2).map(function(s) {
+          return s.body;
+        }).join(" "));
+      }
+      if (result.boundary) add(lines, "\u8FB9\u754C\u8BF4\u660E", result.boundary);
+    }
+    function build(itemId, result) {
+      if (!result) return "";
+      const lines = [];
+      if (itemId === "tarot") {
+        buildTarot(result, lines);
+      } else if (itemId === "bazi") {
+        buildBazi(result, lines);
+      } else if (itemId === "dayun") {
+        buildDayun(result, lines);
+      } else if (itemId === "name") {
+        buildName(result, lines);
+      } else if (itemId === "hexagram") {
+        buildHexagramLike(result, lines);
+      } else if (itemId === "meihua" || itemId === "matter") {
+        if (result.items && !result.ben && result.subjectName) buildDatePick(result, lines);
+        else buildHexagramLike(result, lines);
+      } else if (itemId === "ziwei") {
+        buildZiwei(result, lines);
+      } else if (itemId === "natal") {
+        buildNatal(result, lines);
+      } else if (itemId === "zodiac" || itemId === "shengxiao") {
+        buildZodiac(result, lines);
+      } else if (itemId === "dream" || itemId === "glyph" || itemId === "lot" || itemId === "jiaobei") {
+        buildPlay(itemId, result, lines);
+      } else if (itemId === "solar" || itemId === "harvest") {
+        buildFarm(itemId, result, lines);
+      } else if (itemId === "xiaoliuren") {
+        buildXiaoliuren(result, lines);
+      } else if (itemId === "comprehensive") {
+        buildComprehensive(result, lines);
+      } else if (result.compat || Array.isArray(result.items)) {
+        buildTheme(result, lines);
+      } else {
+        genericCollect(result, lines, 0);
+      }
+      if (!lines.length) genericCollect(result, lines, 0);
+      let out = "";
+      for (let i = 0; i < lines.length; i += 1) {
+        const next = out ? out + "\n" + lines[i] : lines[i];
+        if (next.length > BRIEF_MAX) {
+          if (!out) out = next.slice(0, BRIEF_MAX - 1) + "\u2026";
+          break;
+        }
+        out = next;
+      }
+      return out;
+    }
+    function infoOf(itemId) {
+      const special = {
+        comprehensive: { name: "\u516B\u5B57\u7EFC\u5408\u8BC4\u4F30", code: "COMPREHENSIVE" },
+        shengxiao: { name: "\u751F\u8096\u6D4B\u8FD0", code: "SHENGXIAO" }
+      };
+      if (special[itemId]) return special[itemId];
+      const item = meta.getItem(itemId) || {};
+      return { name: item.name || "", code: item.code || "" };
+    }
+    module.exports = {
+      build,
+      infoOf
+    };
+  }
+});
+
 // scripts/fortune-bridge.cjs
 var require_fortune_bridge = __commonJS({
   "scripts/fortune-bridge.cjs"(exports, module) {
@@ -10061,7 +10890,9 @@ var require_fortune_bridge = __commonJS({
       readingsExtra: require_extra(),
       farm: require_farm(),
       dayun: require_dayun(),
-      localExtras: require_local_extras()
+      localExtras: require_local_extras(),
+      face: require_face(),
+      aiBrief: require_ai_brief()
     };
   }
 });

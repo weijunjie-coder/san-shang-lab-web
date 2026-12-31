@@ -177,25 +177,47 @@ function takeByGroup(list: Question[], target: number): Question[] {
   return list.filter((q) => chosen.has(q.id));
 }
 
-export function pickQuestions(kind: QuestionKind, id: string, tier: Tier, setIndex: number) {
-  const source = kind === 'quotient' ? QUOTIENT_BANKS[id] : ASSESSMENT_BANKS[id];
-  if (!source) throw new Error(`题库不存在：${id}`);
+export function quotientBankKey(id: string, variantKey?: string): string {
+  if (!variantKey) return id;
+  const candidate = `${id}:${variantKey}`;
+  return QUOTIENT_BANKS[candidate] ? candidate : id;
+}
+
+/** 按商值与版本 key 找到对应的专业测评版本配置 */
+export function quotientVariantOf(id: string, variantKey?: string) {
+  if (!variantKey) return undefined;
+  return getQuotient(id)?.variants?.find((v) => v.key === variantKey);
+}
+
+export function pickQuestions(
+  kind: QuestionKind,
+  id: string,
+  tier: Tier,
+  setIndex: number,
+  bankKey?: string
+) {
+  // 商值可按专业版本指定独立题库（如 iq:wisc、eq:msceit），其余情况直接用 id
+  const sourceKey = kind === 'quotient' ? bankKey || id : id;
+  const source = kind === 'quotient' ? QUOTIENT_BANKS[sourceKey] : ASSESSMENT_BANKS[sourceKey];
+  if (!source) throw new Error(`题库不存在：${sourceKey}`);
   const set = source[setIndex] || source[0];
   const plan = kind === 'quotient' ? PLAN.quotient : PLAN[id] || PLAN.quotient;
-  const target = plan[tier];
+  // 商值详尽版取整套题：专业扩展题库每套 32 题时全部使用，其余 24 题题库保持原样
+  const target = kind === 'quotient' && tier === 'detail' ? Math.max(plan.detail, set.length) : plan[tier];
   const questions = takeByGroup(set, target);
-  return { setIndex, tier, questions, total: questions.length };
+  return { setIndex, tier, questions, total: questions.length, bankKey: sourceKey };
 }
 
 const SET_CYCLE_KEY = 'zihua-set-cycle-v1';
 
 // 三套本地平行题按测评分别记上次用过的套号，下次从其余两套中随机，保证连续两次不重题
-export function nextSetIndex(kind: QuestionKind, id: string, count = 3): number {
+export function nextSetIndex(kind: QuestionKind, id: string, count = 3, scopeKey?: string): number {
   if (count <= 1) return 0;
   try {
     const raw = window.localStorage.getItem(SET_CYCLE_KEY);
     const map: Record<string, number> = raw ? JSON.parse(raw) : {};
-    const mapKey = `${kind}:${id}`;
+    // 版本题库（如 iq:wisc）独立轮换，避免和基础版互相覆盖上次套号
+    const mapKey = `${kind}:${scopeKey || id}`;
     const last = typeof map[mapKey] === 'number' ? map[mapKey] : -1;
     const pool = Array.from({ length: count }, (_, i) => i).filter((i) => i !== last);
     const picked = pool[Math.floor(Math.random() * pool.length)] ?? 0;
@@ -216,6 +238,8 @@ export function allQuotientQuestions(): { quotientKey: string; question: Questio
   QUOTIENTS.forEach((q) => {
     const questions = QUOTIENT_BANKS[q.key]?.[0] || [];
     questions.forEach((question) => {
+      // 每日一题只抽取 1–5 自评题，跳过四选一客观题
+      if (question.options) return;
       const sub = q.subs.find((s) => s.key === question.sub);
       list.push({ quotientKey: q.key, question, subName: sub?.name || '' });
     });

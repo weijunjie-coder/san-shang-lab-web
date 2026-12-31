@@ -94,7 +94,7 @@ function quotientModel(record: AssessmentRecord, result: QuotientResult, b: Beha
   const insights: ReportInsight[] = [
     {
       title: '结构',
-      body: `「${meta?.name || record.name}」总分 ${result.overall}，落在${result.level.label}。子维度里「${top.name}」最靠前（${top.percent}），「${low.name}」最靠后（${low.percent}），相差 ${gap} 分。`,
+      body: `「${meta?.name || record.name}」${result.variantName ? `${result.variantName} ` : ''}总分 ${result.overall}${result.scoreMax ? `/${result.scoreMax}` : '（标准分）'}，落在${result.level.label}。${result.scoreNote || ''}子维度里「${top.name}」最靠前（${top.percent}），「${low.name}」最靠后（${low.percent}），相差 ${gap} 分。`,
     },
     { title: '答题速写', body: behaviorInsight(b) },
   ];

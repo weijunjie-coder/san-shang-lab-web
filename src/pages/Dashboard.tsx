@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CSSProperties } from 'react';
 import type { AssessmentRecord } from '../lib/types';
@@ -12,7 +12,6 @@ import {
   Clock3,
   ClipboardList,
   Compass,
-  Feather,
   Gem,
   Hash,
   Leaf,
@@ -32,11 +31,9 @@ import { birthFromProfile, computeDailyFortune, hasBirthInfo } from '../lib/dail
 import {
   activityCounts,
   currentStreak,
-  dailyQuestionFor,
   dayKey,
   displayRecordValue,
   greetingOf,
-  latestQuotientRecords,
   localDateLabel,
   recordAccent,
   relativeTime,
@@ -135,8 +132,7 @@ function ScrapbookBoard() {
           <div className="scrap-empty">
             <div className="scrap-empty-note">
               <span className="scrap-pin pin-terracotta" aria-hidden="true" />
-              <strong>这里还空着</strong>
-              <p>做过的每一项测评，都会变成一张照片钉在这里。</p>
+              <strong>还没有测评</strong>
               <Link to="/assess" className="btn btn-primary btn-wide">去测第一项 <ArrowRight size={15} /></Link>
             </div>
           </div>
@@ -144,7 +140,6 @@ function ScrapbookBoard() {
       </div>
 
       <div className="atlas-foot">
-        <span className="atlas-note"><Feather size={15} /> 每一张图钉，都是一次认真了解自己</span>
         <Link to="/assess" className="text-link">全部测评 <ArrowRight size={15} /></Link>
       </div>
     </section>
@@ -156,188 +151,6 @@ function ScrapbookBoard() {
  * 出生信息统一在「我的 → 编辑资料」里维护并保存到本机状态，
  * 这里只负责按当天日期自动读取资料、生成今日运势，不在卡片里修改信息。
  */
-function OrbitBubble({
-  name,
-  value,
-  tested,
-  index,
-  total,
-  bubbleRef,
-}: {
-  name: string;
-  value: string;
-  tested: boolean;
-  index: number;
-  total: number;
-  bubbleRef: (el: HTMLAnchorElement | null) => void;
-}) {
-  const angle = -Math.PI / 2 + (index * Math.PI * 2) / total;
-  const left = 50 + Math.cos(angle) * 41;
-  const top = 50 + Math.sin(angle) * 35.5;
-  const score = Number(value);
-  return (
-    <Link
-      ref={bubbleRef}
-      draggable={false}
-      to={`/assess/quotient/${QUOTIENTS[index].key}`}
-      className={`orbit-bubble ${tested ? 'is-tested' : 'is-blank'} ${tested && score >= 80 ? 'is-high' : ''}`}
-      style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${index * 0.22}s` }}
-      aria-label={`${name}${tested ? `，最近 ${value} 分` : '，还没有测评'}`}
-    >
-      <span className="orbit-bubble-name">{name}</span>
-      <strong>{tested ? value : '未测'}</strong>
-    </Link>
-  );
-}
-
-function OrbitMap() {
-  const { state } = useApp();
-  const latest = latestQuotientRecords(state.records);
-  const covered = QUOTIENTS.filter((q) => latest[q.key]).length;
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const bubbleRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let raf = 0;
-    let pressed = false;
-    let dragging = false;
-    let suppressClick = false;
-    let downX = 0;
-    let downY = 0;
-    let lastAngle: number | null = null;
-    const targetRot = { value: 0 };
-    const currentRot = { value: 0 };
-
-    const angleAt = (clientX: number, clientY: number) => {
-      const rect = wrap.getBoundingClientRect();
-      return Math.atan2(clientY - (rect.top + rect.height / 2), clientX - (rect.left + rect.width / 2));
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      pressed = true;
-      dragging = false;
-      suppressClick = false;
-      downX = e.clientX;
-      downY = e.clientY;
-      lastAngle = angleAt(e.clientX, e.clientY);
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (!pressed) return;
-      if (!dragging) {
-        if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6) return;
-        dragging = true;
-        wrap.classList.add('is-dragging');
-        try { wrap.setPointerCapture(e.pointerId); } catch { /* 忽略捕获失败 */ }
-        lastAngle = angleAt(e.clientX, e.clientY);
-        return;
-      }
-      const angle = angleAt(e.clientX, e.clientY);
-      if (lastAngle !== null) {
-        let delta = angle - lastAngle;
-        while (delta > Math.PI) delta -= Math.PI * 2;
-        while (delta < -Math.PI) delta += Math.PI * 2;
-        // 按住拖动时以更慢的阻尼跟随，避免转太快和难点击
-        targetRot.value += delta * 0.42;
-      }
-      lastAngle = angle;
-      e.preventDefault();
-    };
-
-    const onPointerUp = () => {
-      if (!pressed) return;
-      if (dragging) {
-        suppressClick = true;
-        dragging = false;
-        wrap.classList.remove('is-dragging');
-      }
-      pressed = false;
-      lastAngle = null;
-    };
-
-    const onClickCapture = (e: MouseEvent) => {
-      if (!suppressClick) return;
-      suppressClick = false;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-
-    const tick = () => {
-      currentRot.value += (targetRot.value - currentRot.value) * 0.11;
-      const total = QUOTIENTS.length;
-      bubbleRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const angle = -Math.PI / 2 + (i * Math.PI * 2) / total + currentRot.value;
-        el.style.left = `${(50 + Math.cos(angle) * 41).toFixed(3)}%`;
-        el.style.top = `${(50 + Math.sin(angle) * 35.5).toFixed(3)}%`;
-      });
-      raf = requestAnimationFrame(tick);
-    };
-
-    wrap.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', onPointerUp);
-    wrap.addEventListener('click', onClickCapture, true);
-    raf = requestAnimationFrame(tick);
-    return () => {
-      wrap.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
-      wrap.removeEventListener('click', onClickCapture, true);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-
-  return (
-    <section className="paper-card atlas-card">
-      <header className="atlas-head">
-        <div>
-          <p className="section-kicker"><span className="kicker-dot" /> 我的自画像</p>
-          <h2>十商星图</h2>
-        </div>
-        <Link to="/me" className="soft-chip">已探索 {covered}/10 <ArrowUpRight size={14} /></Link>
-      </header>
-      <div className="orbit-wrap" ref={wrapRef} onDragStart={(e) => e.preventDefault()} title="按住鼠标左键拖动可旋转星图，点击气泡进入对应测评">
-        <svg className="orbit-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <ellipse cx="50" cy="50" rx="41" ry="35.5" />
-          <ellipse cx="50" cy="50" rx="26" ry="21.5" className="orbit-inner" />
-        </svg>
-        <div className="orbit-glow" aria-hidden="true" />
-        {QUOTIENTS.map((q, i) => {
-          const record = latest[q.key];
-          const value = record && record.result.mode === 'quotient' ? String(record.result.overall) : '';
-          return (
-            <OrbitBubble
-              key={q.key}
-              name={q.name}
-              value={value}
-              tested={!!record}
-              index={i}
-              total={QUOTIENTS.length}
-              bubbleRef={(el) => { bubbleRefs.current[i] = el; }}
-            />
-          );
-        })}
-        <Link to="/assess" draggable={false} className="orbit-center" aria-label="打开全部测评">
-          <span>已探索</span>
-          <strong>{covered}<small>/10</small></strong>
-          <em>商值</em>
-        </Link>
-      </div>
-      <div className="atlas-foot">
-        <span className="atlas-note"><Feather size={15} /> 按住鼠标拖动旋转，点气泡看对应测评</span>
-        <Link to="/assess" className="text-link">全部测评 <ArrowRight size={15} /></Link>
-      </div>
-    </section>
-  );
-}
-
-
 function DailyCard() {
   const { state } = useApp();
   const profile = state.profile;
@@ -405,15 +218,13 @@ function DailyCard() {
           </div>
 
           <div className="daily-foot fortune-foot">
-            <span className="fortune-auto-note"><Sparkles size={13} /> 每日自动生成</span>
             <Link to="/daily" className="text-link">完整运势手账 <ArrowRight size={14} /></Link>
           </div>
         </>
       ) : (
         <div className="fortune-locked">
           <span className="fortune-locked-icon"><Sparkles size={20} /></span>
-          <strong>今日运势每天自动生成</strong>
-          <p>还差出生日期、时间和城市。到「我的 → 编辑资料」补全后，这里会自动排好今天的运势手账。</p>
+          <strong>补全出生信息</strong>
           <Link to="/me?edit=1" className="btn btn-primary btn-sm">去「我的」补全资料 <ArrowRight size={15} /></Link>
         </div>
       )}
@@ -440,7 +251,7 @@ function TrainingRecommendCard() {
       <header className="training-head">
         <div>
           <p className="section-kicker"><span className="kicker-dot is-terracotta" /> 推荐训练</p>
-          <h2>推荐训练做题</h2>
+          <h2>今天练什么</h2>
         </div>
         <label className="quotient-select">
           <select value={meta.key} onChange={(e) => setSelectedKey(e.target.value)} aria-label="选择查看哪个商">
@@ -554,31 +365,11 @@ function RecentRecords() {
       ) : (
         <div className="recent-empty">
           <div className="empty-illustration"><BookOpenCheck size={34} strokeWidth={1.4} /></div>
-          <p>这里会留下你的每一次探索</p>
+          <p>还没有记录</p>
           <Link to="/assess" className="btn btn-soft">选一项测评开始 <ArrowRight size={16} /></Link>
         </div>
       )}
     </section>
-  );
-}
-
-function QuickEntries() {
-  const items = [
-    { to: '/train', icon: Sparkles, title: '情境训练', desc: '在真实场景里练一练', tone: 'sage' },
-    { to: '/builder', icon: PenLine, title: '自主出题', desc: '按自己的范围组一张卷', tone: 'butter' },
-    { to: '/trend', icon: ArrowUpRight, title: '成长趋势', desc: '回看分数的变化', tone: 'sky' },
-    { to: '/daily', icon: Leaf, title: '每日一题', desc: '每天认识自己一点点', tone: 'rose' },
-  ];
-  return (
-    <div className="quick-grid">
-      {items.map(({ to, icon: Icon, title, desc, tone }) => (
-        <Link key={to} to={to} className={`quick-card tone-${tone}`}>
-          <span className="quick-icon"><Icon size={21} strokeWidth={1.8} /></span>
-          <span className="quick-copy"><strong>{title}</strong><small>{desc}</small></span>
-          <ArrowRight size={16} className="quick-arrow" />
-        </Link>
-      ))}
-    </div>
   );
 }
 
@@ -599,17 +390,11 @@ export default function Dashboard() {
         <DailyCard />
       </div>
 
-      <div className="dash-hero-grid">
-        <OrbitMap />
-        <TrainingRecommendCard />
-      </div>
-
       <div className="dash-lower-grid">
+        <TrainingRecommendCard />
         <ActivityCalendar />
         <RecentRecords />
       </div>
-
-      <QuickEntries />
     </div>
   );
 }

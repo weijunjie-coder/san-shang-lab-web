@@ -50,7 +50,6 @@ export default function Builder() {
   const summaryKey: PaperScope = single ? single.key : 'all';
   const DraftIcon = SCOPE_ICONS[summaryKey];
   const summaryName = paperScopeName(scopes);
-  const summarySub = single ? single.sub : allSelected ? '四个方向都来一点' : `已选 ${scopes.length} 个方向`;
 
   const changeCount = (next: number) => setCount(Math.max(1, Math.min(50, next)));
   const toggleScope = (key: PaperScope) => {
@@ -69,9 +68,7 @@ export default function Builder() {
   return (
     <div className="builder-page page-enter">
       <PageIntro
-        kicker="自己定一张卷"
         title="自主出题"
-        description="从本地题库里按自己的节奏拼一张练习卷。"
         action={<Link to="/assess" className="btn btn-ghost btn-sm">回到测评 <ArrowRight size={16} /></Link>}
       />
 
@@ -86,7 +83,7 @@ export default function Builder() {
       <div className="builder-layout">
         <div className="builder-main">
           <section className="paper-card builder-step">
-            <div className="builder-step-head"><span>01</span><div><h2>选择范围</h2><p>可以多选，四个都选就是综合卷。</p></div></div>
+            <div className="builder-step-head"><span>01</span><div><h2>选择范围</h2></div></div>
             <div className="scope-grid">
               {PAPER_SCOPES.map((item) => {
                 const Icon = SCOPE_ICONS[item.key];
@@ -109,7 +106,7 @@ export default function Builder() {
           </section>
 
           <section className="paper-card builder-step">
-            <div className="builder-step-head"><span>02</span><div><h2>定题量</h2><p>题量越多，看见的侧面也越多。</p></div></div>
+            <div className="builder-step-head"><span>02</span><div><h2>定题量</h2></div></div>
             <div className="count-controls">
               <div className="count-stepper">
                 <button onClick={() => changeCount(safeCount - 1)} aria-label="少一题" disabled={safeCount <= 1}><Minus size={19} /></button>
@@ -138,7 +135,7 @@ export default function Builder() {
                 >自定</button>
               </div>
             </div>
-            <div className="pool-line"><Shuffle size={14} /> 当前范围有 {available} 道本地题目，随机抽取</div>
+            <div className="pool-line"><Shuffle size={14} /> 当前题库 {available} 道 · 随机抽取</div>
           </section>
         </div>
 
@@ -147,11 +144,9 @@ export default function Builder() {
             <p className="section-kicker"><Sparkles size={15} /> 这张卷</p>
             <div className="summary-scope-icon"><DraftIcon size={27} strokeWidth={1.6} /></div>
             <h2>{summaryName}</h2>
-            <p className="builder-summary-desc">{summarySub}</p>
             <div className="builder-summary-count"><strong>{safeCount}</strong><span>道题</span></div>
-            <div className="builder-summary-meta"><span>约 {minutes} 分钟</span><i /><span>做完立即生成画像</span></div>
+            <div className="builder-summary-meta"><span>约 {minutes} 分钟</span></div>
             <button className="btn btn-primary btn-wide" onClick={start}>开始组卷 <ArrowRight size={17} /></button>
-            <p className="builder-local-note">题目来自本地题库，不上传作答</p>
           </section>
         </aside>
       </div>

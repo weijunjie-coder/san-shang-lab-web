@@ -21,14 +21,14 @@ export const MODEL_PROVIDERS: ModelProvider[] = [
     name: '通义千问',
     tagline: '阿里云百炼',
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    models: ['qwen-plus', 'qwen-turbo', 'qwen-max'],
+    models: ['qwen-plus', 'qwen-turbo', 'qwen-max', 'qwen-vl-max', 'qwen-vl-plus'],
   },
   {
     key: 'glm',
     name: '智谱 GLM',
     tagline: '智谱开放平台',
     baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-    models: ['glm-4-flash', 'glm-4-plus'],
+    models: ['glm-4-flash', 'glm-4-plus', 'glm-4v-plus', 'glm-4v-flash'],
   },
   {
     key: 'doubao',

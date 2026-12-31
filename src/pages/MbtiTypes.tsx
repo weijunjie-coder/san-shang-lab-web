@@ -20,9 +20,7 @@ export default function MbtiTypes() {
         <span>16 型图鉴</span>
       </nav>
       <header className="types-heading">
-        <p className="page-kicker">四种气质 · 十六种偏好</p>
         <h1>16 型人格图鉴</h1>
-        <p>偏好不是边界，先读懂自己，再练习另一侧的能力。</p>
       </header>
 
       <div className="type-filter" role="tablist" aria-label="人格家族">
@@ -69,8 +67,6 @@ export default function MbtiTypes() {
           </section>
         );
       })}
-
-      <p className="disclaimer-line">人格类型描述的是偏好，不是能力高低；本页不是官方 MBTI 测评，也不用于招聘筛选或诊断。</p>
 
       <Modal open={!!selected} onClose={() => setSelected(null)} title={selected ? `${selected.code} · ${selected.cn}` : ''} width={560}>
         {selected && (

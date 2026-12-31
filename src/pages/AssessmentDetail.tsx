@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Clock3, History, ListChecks, LoaderCircle, RotateCcw, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Clock3, History, ListChecks, LoaderCircle, Microscope, RotateCcw, Sparkles } from 'lucide-react';
 import { AiError, generateAiQuestions } from '../lib/ai';
 import AssessmentGlyph from '../components/AssessmentGlyph';
-import { getAssessment, getQuotient, nextSetIndex, pickQuestions, planCount, SECTION_MAP } from '../lib/data';
+import { getAssessment, getQuotient, nextSetIndex, pickQuestions, planCount, QUOTIENT_BANKS, quotientBankKey, SECTION_MAP } from '../lib/data';
 import { displayRecordValue, formatTime } from '../lib/helpers';
 import { isModelReady, useModelConfig } from '../lib/modelConfig';
 import { clearDraft, getDraft, saveDraft, useApp } from '../lib/storage';
@@ -18,8 +18,9 @@ export default function AssessmentDetail() {
   const { kind, id } = useParams<{ kind: 'quotient' | 'assess'; id: string }>();
   const navigate = useNavigate();
   const { state } = useApp();
-  const draftKey = kind && id ? `${kind}:${id}` : '';
-  const [tier, setTier] = useState<Tier>(() => (draftKey ? getDraft(draftKey)?.tier || 'basic' : 'basic'));
+  const draftKey = kind && id ? (kind === 'quotient' ? `${kind}:${id}:v2` : `${kind}:${id}`) : '';
+  // 商值默认详尽版，直接覆盖整套题（专业扩展卷 32 题）；其他测评默认精简档
+  const [tier, setTier] = useState<Tier>(() => (draftKey ? getDraft(draftKey)?.tier || (kind === 'quotient' ? 'detail' : 'basic') : 'basic'));
   const [draft, setDraft] = useState<QuizDraft | null>(() => (draftKey ? getDraft(draftKey) : null));
   const modelConfig = useModelConfig();
   const [aiGenerating, setAiGenerating] = useState(false);
@@ -27,6 +28,11 @@ export default function AssessmentDetail() {
   const quotient = kind === 'quotient' && id ? getQuotient(id) : undefined;
   const assess = kind === 'assess' && id ? getAssessment(id) : undefined;
   const meta = quotient || assess;
+  const variants = quotient?.variants || [];
+  const [variantKey, setVariantKey] = useState<string>(() => {
+    const saved = draftKey ? getDraft(draftKey)?.variantKey : undefined;
+    return saved || quotient?.variants?.[0]?.key || '';
+  });
   if (!kind || !id || !meta) {
     return (
       <div className="not-found page-enter">
@@ -43,12 +49,26 @@ export default function AssessmentDetail() {
   const tagline = quotient ? quotient.tagline : assess!.tag;
   const intro = quotient ? quotient.intro : assess!.intro;
   const plans = planCount(kind, id);
-  const aiCount = tier === 'basic' ? plans.basic : plans.detail;
+  // 当前选中的专业测评版本（智商：WAIS/WISC；情商：EIS/MSCEIT）
+  const selectedVariant = variants.find((v) => v.key === variantKey) || variants[0];
+  const bankKey = kind === 'quotient' ? quotientBankKey(id, selectedVariant?.key) : undefined;
+  const variantBankSize = bankKey && QUOTIENT_BANKS[bankKey] ? QUOTIENT_BANKS[bankKey][0]?.length || 0 : 0;
+  // 精简固定最多 12 题，详尽使用题库整套（24 或 32 题）；题库不足 13 题时两者一致
+  const showTier = kind === 'quotient' ? variantBankSize > plans.basic : true;
+  const basicCount = kind === 'quotient' ? Math.min(plans.basic, variantBankSize || plans.basic) : plans.basic;
+  const detailCount = kind === 'quotient' ? Math.max(plans.detail, variantBankSize || plans.detail) : plans.detail;
+  const questionCountForTier = tier === 'basic' ? basicCount : detailCount;
+  const aiCount = questionCountForTier;
+  const aiBlockedByVariant = Boolean(selectedVariant && !selectedVariant.allowAi);
   const records = state.records
     .filter((r) => r.kind === kind && r.assessmentId === id)
     .sort((a, b) => b.ts - a.ts);
   const latest: AssessmentRecord | undefined = records[0];
-  const relevantDraft = draft && draft.tier === tier ? draft : null;
+  const relevantDraft = draft
+    && draft.tier === tier
+    && (draft.variantKey || '') === (selectedVariant?.key || '')
+    ? draft
+    : null;
   const dims = quotient ? quotient.subs.map((s) => ({ name: s.name })) : intro.dims;
 
   const style = {
@@ -58,13 +78,17 @@ export default function AssessmentDetail() {
   } as CSSProperties;
 
   const startNew = () => {
-    const setIndex = nextSetIndex(kind, id, 3);
-    const picked = pickQuestions(kind, id, tier, setIndex);
+    // 选用版本后按对应题库键取题，轮换记录也按版本独立维护
+    const cycleScope = selectedVariant ? `${id}:${selectedVariant.key}` : undefined;
+    const setIndex = nextSetIndex(kind, id, 3, cycleScope);
+    const picked = pickQuestions(kind, id, tier, setIndex, bankKey);
     const next: QuizDraft = {
       key: draftKey,
       kind,
       id,
       tier,
+      variantKey: selectedVariant?.key,
+      bankKey: picked.bankKey,
       setIndex,
       questions: picked.questions,
       answers: {},
@@ -83,8 +107,8 @@ export default function AssessmentDetail() {
 
   const startAiQuiz = async () => {
     if (aiGenerating) return;
-    if (aiCount > 24) {
-      setAiError('智能出题目前支持 24 题以内的档位，请切换为精简档。');
+    if (aiBlockedByVariant) {
+      setAiError('该版本暂不支持智能出题，请使用本地题库。');
       return;
     }
     if (!isModelReady(modelConfig)) {
@@ -94,12 +118,18 @@ export default function AssessmentDetail() {
     setAiGenerating(true);
     setAiError('');
     try {
-      const questions = await generateAiQuestions(kind, id, tier, modelConfig);
+      // 把当前专业版本与实际题量传给智能出题，让题目、正确项与版本评分规则一一对应
+      const questions = await generateAiQuestions(kind, id, tier, modelConfig, {
+        variantKey: selectedVariant?.key,
+        count: aiCount,
+      });
       const next: QuizDraft = {
         key: draftKey,
         kind,
         id,
         tier,
+        variantKey: selectedVariant?.key,
+        bankKey,
         setIndex: 0,
         questions,
         answers: {},
@@ -152,6 +182,41 @@ export default function AssessmentDetail() {
                 {dims.map((d, i) => <span key={`${d.name}-${i}`}>{d.name}</span>)}
               </div>
             )}
+            {quotient?.method && (
+              <div className="pro-method">
+                <div className="pro-method-head">
+                  <p className="section-kicker"><Microscope size={15} /> 专业测评方法</p>
+                </div>
+                <div className="pro-tools-grid">
+                  {quotient.method.tools.map((tool, i) => (
+                    <article className="pro-tool-card" key={`${tool.abbr || tool.name}-${i}`}>
+                      <div className="pro-tool-top">
+                        <span className="pro-tool-abbr">{tool.abbr || '工具'}</span>
+                        <strong>{tool.name}</strong>
+                      </div>
+                      {tool.audience && <span className="pro-tool-audience">{tool.audience}</span>}
+                    </article>
+                  ))}
+                </div>
+                {quotient.method.bands && quotient.method.bands.length > 0 && (
+                  <div className="pro-bands">
+                    <div className="pro-bands-head">
+                      <span>分数区间参考</span>
+                      <strong>{quotient.method.bandsTitle || '专业量表标准分'}</strong>
+                    </div>
+                    <div className="pro-band-grid">
+                      {quotient.method.bands.map((band) => (
+                        <div className={`pro-band ${band.label === '平均' ? 'is-average' : ''}`} key={band.range}>
+                          <span className="pro-band-range">{band.range}</span>
+                          <strong>{band.label}</strong>
+                          <p>{band.desc}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
 
           {meta.basis && (
@@ -169,7 +234,6 @@ export default function AssessmentDetail() {
                     </li>
                   ))}
                 </ol>
-                <p className="basis-caveat">说明：{meta.basis.caveat}</p>
               </div>
             </details>
           )}
@@ -194,27 +258,53 @@ export default function AssessmentDetail() {
               <span className="text-link">浏览图鉴 <ArrowRight size={16} /></span>
             </Link>
           )}
-
-          <p className="disclaimer-line">{assess?.disclaimer || intro.note}</p>
         </div>
 
         <aside className="detail-action-wrap">
           <section className="paper-card detail-action-card">
             <p className="section-kicker"><ListChecks size={15} /> 准备开始</p>
-            <div className="tier-toggle" role="group" aria-label="选择题量档位">
-              {(['basic', 'detail'] as Tier[]).map((t) => {
-                const isDetail = t === 'detail';
-                const count = isDetail ? plans.detail : plans.basic;
-                return (
-                  <button key={t} className={tier === t ? 'is-active' : ''} onClick={() => setTier(t)} aria-pressed={tier === t}>
-                    <span>{isDetail ? '详尽' : '精简'}</span>
-                    <strong>{count} 题</strong>
-                  </button>
-                );
-              })}
-            </div>
+            {variants.length > 0 && (
+              <div className="variant-picker" role="group" aria-label="选择专业测评版本">
+                <p className="variant-picker-title"><Microscope size={14} /> 选择测评版本</p>
+                <div className="variant-list">
+                  {variants.map((v) => {
+                    const size = QUOTIENT_BANKS[quotientBankKey(id, v.key)]?.[0]?.length || 12;
+                    const countText = size > plans.basic ? `精简 ${plans.basic} / 详尽 ${size} 题` : `${size} 题`;
+                    return (
+                      <button
+                        key={v.key}
+                        type="button"
+                        className={`variant-card ${selectedVariant?.key === v.key ? 'is-active' : ''}`}
+                        onClick={() => { setVariantKey(v.key); setAiError(''); }}
+                        aria-pressed={selectedVariant?.key === v.key}
+                      >
+                        <span className="variant-card-head">
+                          <strong>{v.name}</strong>
+                          <em>{countText}</em>
+                        </span>
+                        <span className="variant-card-tool">{v.tool}{v.audience ? ` · ${v.audience}` : ''}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {showTier && (
+              <div className="tier-toggle" role="group" aria-label="选择题量档位">
+                {(['basic', 'detail'] as Tier[]).map((t) => {
+                  const isDetail = t === 'detail';
+                  const count = isDetail ? detailCount : basicCount;
+                  return (
+                    <button key={t} className={tier === t ? 'is-active' : ''} onClick={() => setTier(t)} aria-pressed={tier === t}>
+                      <span>{isDetail ? '详尽' : '精简'}</span>
+                      <strong>{count} 题</strong>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div className="action-meta">
-              <span><Clock3 size={15} /> 约 {estimateMinutes(relevantDraft?.questions.length || (tier === 'basic' ? plans.basic : plans.detail))} 分钟</span>
+              <span><Clock3 size={15} /> 约 {estimateMinutes(relevantDraft?.questions.length || questionCountForTier)} 分钟</span>
               {relevantDraft && <span className="saved-hint"><Check size={13} /> 已答 {Object.keys(relevantDraft.answers).length}/{relevantDraft.questions.length}</span>}
             </div>
             {relevantDraft ? (
@@ -229,19 +319,19 @@ export default function AssessmentDetail() {
                 <button className="btn btn-primary btn-wide" onClick={startNew}>
                   本地题库 <ArrowRight size={17} />
                 </button>
-                <p className="ai-new-note local-set-note">含 3 套平行题，每次随机更换一套</p>
               </>
             )}
             {records.length > 0 && (
               <p className="times-note">已测 {records.length} 次，最近一次 {formatTime(latest!.ts)}</p>
             )}
             <div className="ai-new-block">
-              <button type="button" className="btn btn-ai btn-wide" onClick={startAiQuiz} disabled={aiGenerating || aiCount > 24}>
+              <button type="button" className="btn btn-ai btn-wide" onClick={startAiQuiz} disabled={aiGenerating || aiBlockedByVariant}>
                 {aiGenerating ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}
-                {aiGenerating ? '正在生成新题…' : '智能新题'}
+                {aiGenerating ? `正在生成 ${aiCount} 道题…` : '智能新题'}
               </button>
-              <p className="ai-new-note">智能新题模式测评结果更加准确</p>
-              {aiCount > 24 && <p className="ai-new-note">当前档位超过 24 题，切到精简档可用智能新题。</p>}
+              {aiBlockedByVariant && (
+                <p className="ai-new-note">该版本暂不支持智能出题，请使用「本地题库」。</p>
+              )}
               {!isModelReady(modelConfig) && <p className="ai-new-note">还没配置模型？<Link to="/model">去配置</Link></p>}
               {aiError && <p className="ai-new-note is-error"><AlertCircle size={14} /> {aiError}</p>}
             </div>

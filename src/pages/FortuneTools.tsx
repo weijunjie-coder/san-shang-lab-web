@@ -1,11 +1,30 @@
-import { useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
-import { AlertCircle, ArrowLeft, ArrowRight, CalendarDays, RotateCcw, Sparkles, Sprout } from 'lucide-react';
+import { createContext, useContext, useRef, useState } from 'react';
+import type { ChangeEvent, FormEvent, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, ArrowRight, Bot, CalendarDays, ImagePlus, LoaderCircle, RotateCcw, Sparkles, Sprout, X } from 'lucide-react';
+import AiText from '../components/AiText';
+import FortuneAiCard from '../components/FortuneAiCard';
 import FortuneGlyph from '../components/FortuneGlyph';
 import { FORTUNE_AVAILABLE_IDS, type FortuneItem } from '../lib/fortune';
+import { AiError } from '../lib/ai';
+import { isModelReady, useModelConfig } from '../lib/modelConfig';
+import { generateHomeReading, generatePalmReading, readFortuneImage } from '../lib/fortuneAi';
 import fortuneEngine from '../vendor/fortune-engine.js';
 
 const F: any = fortuneEngine;
+
+interface FortuneResultContextValue {
+  result: any;
+  setResult: (value: any) => void;
+}
+
+const FortuneResultContext = createContext<FortuneResultContextValue | null>(null);
+
+function useFortuneResultState(): [any, (value: any) => void] {
+  const ctx = useContext(FortuneResultContext);
+  if (!ctx) throw new Error('FortuneResultContext missing');
+  return [ctx.result, ctx.setResult];
+}
 
 type Gender = 'male' | 'female';
 interface BirthState { date: string; time: string; gender: Gender; city: string }
@@ -121,7 +140,7 @@ function HexLines({ binary }: { binary: string }) {
 /* ───────────── 星座 ───────────── */
 function ZodiacTool() {
   const [date, setDate] = useState('2000-06-15');
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -157,7 +176,7 @@ function ZodiacTool() {
 /* ───────────── 小六壬 ───────────── */
 function XiaoliurenTool() {
   const [when, setWhen] = useState(() => isoDateTime());
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -203,7 +222,7 @@ function CastTool({ item }: { item: FortuneItem }) {
   const [when, setWhen] = useState(() => isoDateTime());
   const [n1, setN1] = useState('12');
   const [n2, setN2] = useState('23');
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const subjectOptions = Object.keys(F.meihuaReading.SUBJECT_READ).map((key) => ({ key, name: F.meihuaReading.SUBJECT_READ[key].title || key }));
 
@@ -263,7 +282,7 @@ function DatepickTool() {
   const [subject, setSubject] = useState('move');
   const [start, setStart] = useState(() => isoDate());
   const [end, setEnd] = useState(() => isoDate(new Date(Date.now() + 10 * 86400000)));
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const subjects = F.matters.DATE_SUBJECTS;
   const submit = (e: FormEvent) => {
@@ -314,7 +333,7 @@ function HexagramTool({ item }: { item: FortuneItem }) {
   const [when, setWhen] = useState(() => isoDateTime());
   const [n1, setN1] = useState('12');
   const [n2, setN2] = useState('23');
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -362,7 +381,7 @@ function HexagramTool({ item }: { item: FortuneItem }) {
 /* ───────────── 姓名学 ───────────── */
 function NameTool() {
   const [name, setName] = useState('张小明');
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -401,7 +420,7 @@ function NameTool() {
 /* ───────────── 塔罗 ───────────── */
 function TarotTool({ item }: { item: FortuneItem }) {
   const [question, setQuestion] = useState('');
-  const [cards, setCards] = useState<any[] | null>(null);
+  const [cards, setCards] = useFortuneResultState();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const seed = (Date.now() ^ (question.length * 7919)) >>> 0;
@@ -423,7 +442,7 @@ function TarotTool({ item }: { item: FortuneItem }) {
           <article className="paper-card fortune-result-card">
             <ResultHead kicker="塔罗 · 三张牌阵" title="过去 · 现在 · 未来" lead={question ? `所问：${question}` : undefined} />
             <div className="tarot-grid">
-              {cards.map((card) => (
+              {cards.map((card: any) => (
                 <div className={`tarot-card ${card.reversed ? 'is-reversed' : ''}`} key={card.id}>
                   <span className="tarot-position">{card.position}</span>
                   <span className="tarot-symbol"><Sparkles size={23} /></span>
@@ -445,7 +464,7 @@ function TarotTool({ item }: { item: FortuneItem }) {
 /* ───────────── 星盘 ───────────── */
 function NatalTool({ item }: { item: FortuneItem }) {
   const [birth, setBirth] = useState<BirthState>({ date: '2000-06-15', time: '10:30', gender: 'male', city: '北京' });
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -492,7 +511,7 @@ function NatalTool({ item }: { item: FortuneItem }) {
 /* ───────────── 八字 ───────────── */
 function BaziTool({ item }: { item: FortuneItem }) {
   const [birth, setBirth] = useState<BirthState>({ date: '2000-06-15', time: '10:30', gender: 'male', city: '北京' });
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -544,7 +563,7 @@ function BaziTool({ item }: { item: FortuneItem }) {
 /* ───────────── 紫微斗数 ───────────── */
 function ZiweiTool({ item }: { item: FortuneItem }) {
   const [birth, setBirth] = useState<BirthState>({ date: '2000-06-15', time: '10:30', gender: 'male', city: '北京' });
-  const [chart, setChart] = useState<any>(null);
+  const [chart, setChart] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -589,7 +608,7 @@ function ZiweiTool({ item }: { item: FortuneItem }) {
 function DreamTool() {
   const [text, setText] = useState('');
   const [emotion, setEmotion] = useState('calm');
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -627,7 +646,7 @@ function DreamTool() {
 function GlyphTool() {
   const [char, setChar] = useState('福');
   const [strokes, setStrokes] = useState('');
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -662,7 +681,7 @@ function GlyphTool() {
 function LotTool({ item }: { item: FortuneItem }) {
   const [no, setNo] = useState('1');
   const [question, setQuestion] = useState('');
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const signs = F.play.LOT_SIGNS;
   const submit = (e: FormEvent) => {
@@ -699,7 +718,7 @@ function LotTool({ item }: { item: FortuneItem }) {
 
 function JiaobeiTool({ item }: { item: FortuneItem }) {
   const [picks, setPicks] = useState<string[]>(['sheng', 'sheng', 'sheng']);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const kinds = F.play.JIAOBEI_KINDS;
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -735,7 +754,7 @@ function JiaobeiTool({ item }: { item: FortuneItem }) {
 /* ───────────── 节气 / 收成 ───────────── */
 function SolarTool({ item }: { item: FortuneItem }) {
   const [date, setDate] = useState(() => isoDate());
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -774,7 +793,7 @@ function HarvestTool({ item }: { item: FortuneItem }) {
   const termNames = F.farm.listYear().map((t: any) => t.name);
   const [term, setTerm] = useState(current?.term?.name || termNames[0]);
   const [region, setRegion] = useState(F.farm.harvestRegions[0]);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -808,7 +827,7 @@ function HarvestTool({ item }: { item: FortuneItem }) {
 /* ───────────── 大运流年 ───────────── */
 function DayunTool({ item }: { item: FortuneItem }) {
   const [birth, setBirth] = useState<BirthState>({ date: '2000-06-15', time: '10:30', gender: 'male', city: '北京' });
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -866,7 +885,7 @@ function ReadingTool({ item }: { item: FortuneItem }) {
   const needsPartner = item.id === 'compat' || item.id === 'teamwork';
   const [birth, setBirth] = useState<BirthState>({ date: '2000-06-15', time: '10:30', gender: 'male', city: '北京' });
   const [partner, setPartner] = useState<BirthState>({ date: '2000-08-20', time: '10:00', gender: 'female', city: '上海' });
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useFortuneResultState();
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -922,34 +941,389 @@ function ReadingTool({ item }: { item: FortuneItem }) {
   );
 }
 
+function FortunePhotoPicker({
+  image,
+  alt,
+  label,
+  hint,
+  onImage,
+  onClear,
+}: {
+  image: string;
+  alt: string;
+  label: string;
+  hint: string;
+  onImage: (dataUrl: string) => void;
+  onClear: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [readError, setReadError] = useState('');
+  const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setReadError('');
+      onImage(await readFortuneImage(file));
+    } catch (err) {
+      setReadError(err instanceof AiError ? err.message : err instanceof Error ? err.message : '这张图片读不出来，换一张试试。');
+    }
+  };
+  return (
+    <div className="fortune-photo-picker">
+      {image ? (
+        <>
+          <div className="fortune-photo-preview"><img src={image} alt={alt} /></div>
+          <div className="fortune-photo-actions">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => inputRef.current?.click()}><ImagePlus size={14} /> 换一张</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setReadError(''); onClear(); }}><X size={14} /> 移除</button>
+          </div>
+        </>
+      ) : (
+        <button type="button" className="fortune-photo-empty" onClick={() => inputRef.current?.click()}>
+          <ImagePlus size={23} />
+          <span>{label}</span>
+        </button>
+      )}
+      <p className="fortune-photo-hint">{hint}</p>
+      <input ref={inputRef} type="file" accept="image/*" hidden onChange={handleFile} />
+      {readError && <FieldError text={readError} />}
+    </div>
+  );
+}
+
+function errorText(err: unknown, fallback: string): string {
+  return err instanceof AiError ? err.message : err instanceof Error ? err.message : fallback;
+}
+
+/* ───────────── 看手相 ───────────── */
+function PalmTool({ item }: { item: FortuneItem }) {
+  const config = useModelConfig();
+  const ready = isModelReady(config);
+  const [gender, setGender] = useState<Gender>('male');
+  const [hand, setHand] = useState<'left' | 'right'>('right');
+  const [image, setImage] = useState('');
+  const [result, setResult] = useFortuneResultState();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const requestRef = useRef(0);
+
+  const chooseImage = (dataUrl: string) => {
+    requestRef.current += 1;
+    setImage(dataUrl);
+    setResult(null);
+    setLoading(false);
+    setError('');
+  };
+  const clearImage = () => {
+    requestRef.current += 1;
+    setImage('');
+    setResult(null);
+    setLoading(false);
+    setError('');
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!image) return setError('请先选择手掌照片。');
+    if (!ready) return setError('看手相需要先配置支持图片输入的模型。');
+    const seq = ++requestRef.current;
+    setLoading(true);
+    setError('');
+    try {
+      const text = await generatePalmReading(image, { gender, hand }, config);
+      if (seq === requestRef.current) setResult({ text, gender, hand });
+    } catch (err) {
+      if (seq === requestRef.current) setError(errorText(err, '识图解读失败，请稍后再试。'));
+    } finally {
+      if (seq === requestRef.current) setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fortune-workbench">
+      <form className="paper-card fortune-form-card" onSubmit={submit}>
+        <p className="section-kicker"><Sparkles size={15} /> 手相</p>
+        <h2>{item.name}</h2>
+        <IntroCopy>{item.intro}</IntroCopy>
+        <FortunePhotoPicker
+          image={image}
+          alt="手掌照片预览"
+          label="选择手掌照片"
+          hint="自然光、手掌摊平、包含手腕，左手右手都可以。"
+          onImage={chooseImage}
+          onClear={clearImage}
+        />
+        <div className="fortune-field">
+          <span>性别</span>
+          <div className="fortune-method-tabs" role="group" aria-label="性别">
+            <button type="button" className={gender === 'male' ? 'is-active' : ''} onClick={() => setGender('male')} aria-pressed={gender === 'male'}>男</button>
+            <button type="button" className={gender === 'female' ? 'is-active' : ''} onClick={() => setGender('female')} aria-pressed={gender === 'female'}>女</button>
+          </div>
+        </div>
+        <div className="fortune-field">
+          <span>左右手</span>
+          <div className="fortune-method-tabs" role="group" aria-label="左右手">
+            <button type="button" className={hand === 'right' ? 'is-active' : ''} onClick={() => setHand('right')} aria-pressed={hand === 'right'}>右手</button>
+            <button type="button" className={hand === 'left' ? 'is-active' : ''} onClick={() => setHand('left')} aria-pressed={hand === 'left'}>左手</button>
+          </div>
+        </div>
+        <FieldError text={error} />
+        <button className="btn btn-primary btn-wide" type="submit" disabled={loading}>
+          {loading ? <LoaderCircle size={16} className="spin" /> : <Sparkles size={16} />}
+          {loading ? '正在识图…' : '生成手相解读'}
+        </button>
+        {!ready && (
+          <p className="fortune-ai-setup">
+            <Bot size={14} /> 需要支持图片输入的模型
+            <Link to="/model" className="text-link">去配置 <ArrowRight size={14} /></Link>
+          </p>
+        )}
+      </form>
+      <div className="fortune-result-column">
+        {!result ? <Placeholder text="上传一张清晰的掌心照片，解读会结合左右手与性别展开。" /> : (
+          <article className="paper-card fortune-result-card">
+            <ResultHead
+              kicker="手相 · 智能识图"
+              title={`${result.gender === 'female' ? '女生' : '男生'} · ${result.hand === 'left' ? '左手' : '右手'}`}
+            />
+            <AiText text={result.text} />
+          </article>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ───────────── 看阳宅 ───────────── */
+function HomeTool({ item }: { item: FortuneItem }) {
+  const config = useModelConfig();
+  const ready = isModelReady(config);
+  const directions = F.face?.SIT_DIRECTIONS || [];
+  const [image, setImage] = useState('');
+  const [sitName, setSitName] = useState(directions[0]?.name || '坎');
+  const [birthYear, setBirthYear] = useState('');
+  const [gender, setGender] = useState<Gender>('male');
+  const [result, setResult] = useFortuneResultState();
+  const [aiText, setAiText] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [error, setError] = useState('');
+  const requestRef = useRef(0);
+
+  const resetAi = () => {
+    requestRef.current += 1;
+    setAiText('');
+    setAiError('');
+    setAiLoading(false);
+  };
+  const chooseImage = (dataUrl: string) => {
+    resetAi();
+    setImage(dataUrl);
+    setResult(null);
+    setError('');
+  };
+  const clearImage = () => {
+    resetAi();
+    setImage('');
+    setResult(null);
+    setError('');
+  };
+  const validYear = () => {
+    const year = Number(birthYear);
+    return birthYear.trim() === '' ? undefined : (Number.isFinite(year) && year >= 1900 && year <= 2100 ? Math.floor(year) : NaN);
+  };
+
+  const runAi = async () => {
+    if (!image || !ready) return;
+    const seq = ++requestRef.current;
+    setAiLoading(true);
+    setAiError('');
+    try {
+      const text = await generateHomeReading(image, { sitName, birthYear: Number.isFinite(validYear()) && validYear() !== undefined ? String(Math.floor(Number(birthYear))) : undefined, gender }, config);
+      if (seq === requestRef.current) setAiText(text);
+    } catch (err) {
+      if (seq === requestRef.current) setAiError(errorText(err, '识图解读失败，请稍后再试。'));
+    } finally {
+      if (seq === requestRef.current) setAiLoading(false);
+    }
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!image) return setError('请先上传房屋户型图。');
+    const year = validYear();
+    if (Number.isNaN(year)) return setError('出生年份请在 1900–2100 之间填写，或者留空。');
+    let home;
+    try {
+      home = F.face?.readHome?.({ sitName, ...(year !== undefined ? { birthYear: year, gender } : {}) });
+    } catch {
+      home = null;
+    }
+    if (!home) return setError('请选择房屋坐向后再试。');
+    setError('');
+    setResult(home);
+    resetAi();
+    if (ready) await runAi();
+  };
+
+  return (
+    <div className="fortune-workbench">
+      <form className="paper-card fortune-form-card" onSubmit={submit}>
+        <p className="section-kicker"><Sparkles size={15} /> 阳宅</p>
+        <h2>{item.name}</h2>
+        <IntroCopy>{item.intro}</IntroCopy>
+        <FortunePhotoPicker
+          image={image}
+          alt="房屋户型图预览"
+          label="选择房屋户型图"
+          hint="上传清晰的户型图，并选择房屋坐向。"
+          onImage={chooseImage}
+          onClear={clearImage}
+        />
+        <label className="fortune-field">
+          <span>房屋坐向</span>
+          <select value={sitName} onChange={(e) => setSitName(e.target.value)}>
+            {directions.map((s: any) => <option key={s.key} value={s.name}>{s.label}（坐{s.name}）</option>)}
+          </select>
+        </label>
+        <div className="fortune-field-row">
+          <label className="fortune-field"><span>出生年份（选填）</span><input type="number" min="1900" max="2100" value={birthYear} placeholder="如 1990" onChange={(e) => setBirthYear(e.target.value)} /></label>
+          <label className="fortune-field"><span>性别</span><select value={gender} onChange={(e) => setGender(e.target.value as Gender)}><option value="male">男</option><option value="female">女</option></select></label>
+        </div>
+        <FieldError text={error} />
+        <button className="btn btn-primary btn-wide" type="submit" disabled={aiLoading}>
+          {aiLoading ? <LoaderCircle size={16} className="spin" /> : <Sparkles size={16} />}
+          {aiLoading ? '正在读户型图…' : '生成阳宅解读'}
+        </button>
+        {!ready && (
+          <p className="fortune-ai-setup">
+            <Bot size={14} /> 配置支持图片的模型后可看户型图智能解读
+            <Link to="/model" className="text-link">去配置 <ArrowRight size={14} /></Link>
+          </p>
+        )}
+      </form>
+      <div className="fortune-result-column">
+        {!result ? <Placeholder text="上传户型图并选择坐向，会出现八宅方位对照；配置识图模型后再叠加图片解读。" /> : (
+          <>
+            <article className="paper-card fortune-result-card">
+              <ResultHead kicker="八宅 · 坐山与命卦" title={result.sitLabel} lead={`以坐山定宅，属${result.trine}宅 · 主朝向${result.direction}`} />
+              <div className="fortune-reading-list">
+                {result.sections.map((section: any, index: number) => (
+                  <article className="fortune-reading-item" key={`${section.title}-${index}`}>
+                    <span className="fortune-reading-no">{String(index + 1).padStart(2, '0')}</span>
+                    <div>
+                      <h3>{section.title}</h3>
+                      {section.body && <p>{section.body}</p>}
+                      {section.cells && (
+                        <div className="home-star-grid">
+                          {section.cells.map((cell: any) => (
+                            <div className="home-star-cell" key={cell.direction}>
+                              <span>{cell.direction}</span>
+                              <strong>{cell.star}</strong>
+                              <small>{cell.note}</small>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {section.evidence && <small>{section.evidence}</small>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </article>
+            {aiLoading && <div className="fortune-ai-loading" role="status"><LoaderCircle size={17} className="spin" /> 正在读取户型图…</div>}
+            {aiError && (
+              <div className="ai-error" role="alert">
+                <AlertCircle size={16} />
+                <p>{aiError}</p>
+                <button type="button" className="text-button" onClick={runAi} disabled={aiLoading}>重试</button>
+              </div>
+            )}
+            {aiText && (
+              <article className="paper-card fortune-result-card home-ai-card">
+                <p className="section-kicker"><Sparkles size={15} /> 智能解读</p>
+                <AiText text={aiText} />
+                {ready && <button type="button" className="text-button" onClick={runAi} disabled={aiLoading}><RotateCcw size={14} /> 重新生成</button>}
+              </article>
+            )}
+            {!aiText && !aiLoading && !aiError && (
+              ready ? (
+                <button type="button" className="btn btn-ai btn-wide home-ai-start" onClick={runAi}><Sparkles size={16} /> 生成户型图智能解读</button>
+              ) : (
+                <div className="fortune-ai-setup is-after-result">
+                  <span><Bot size={15} /> 户型图智能解读需要支持图片输入的模型</span>
+                  <Link to="/model" className="text-link">去配置模型 <ArrowRight size={14} /></Link>
+                </div>
+              )
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function FortuneToolBody({ id, item }: { id: string; item: FortuneItem }) {
+  const [result, setResult] = useState<any>(null);
+  let body: ReactNode;
   if (!FORTUNE_AVAILABLE_IDS.has(id)) {
-    return (
+    body = (
       <div className="paper-card fortune-unavailable">
         <span><FortuneGlyph id={id} size={31} /></span>
-        <h2>{item.name} · 即将开放</h2>
-        <p>这一项需要图片识别能力，尚未接入这个网页版本。</p>
+        <h2>{item.name}</h2>
+        <p>这一项暂时没有接入这个网页版本。</p>
         <a href="/fortune" className="btn btn-ghost btn-sm"><ArrowLeft size={15} /> 返回占卜与术数</a>
       </div>
     );
+  } else if (id === 'palm') {
+    body = <PalmTool item={item} />;
+  } else if (id === 'home') {
+    body = <HomeTool item={item} />;
+  } else if (id === 'zodiac') {
+    body = <ZodiacTool />;
+  } else if (id === 'xiaoliuren') {
+    body = <XiaoliurenTool />;
+  } else if (id === 'meihua' || ['lost', 'travel', 'exam', 'job', 'dispute', 'seek'].includes(id)) {
+    body = <CastTool item={item} />;
+  } else if (id === 'datepick') {
+    body = <DatepickTool />;
+  } else if (id === 'hexagram') {
+    body = <HexagramTool item={item} />;
+  } else if (id === 'name') {
+    body = <NameTool />;
+  } else if (id === 'tarot') {
+    body = <TarotTool item={item} />;
+  } else if (id === 'natal') {
+    body = <NatalTool item={item} />;
+  } else if (id === 'bazi') {
+    body = <BaziTool item={item} />;
+  } else if (id === 'ziwei') {
+    body = <ZiweiTool item={item} />;
+  } else if (id === 'dream') {
+    body = <DreamTool />;
+  } else if (id === 'glyph') {
+    body = <GlyphTool />;
+  } else if (id === 'lot') {
+    body = <LotTool item={item} />;
+  } else if (id === 'jiaobei') {
+    body = <JiaobeiTool item={item} />;
+  } else if (id === 'solar') {
+    body = <SolarTool item={item} />;
+  } else if (id === 'harvest') {
+    body = <HarvestTool item={item} />;
+  } else if (id === 'dayun') {
+    body = <DayunTool item={item} />;
+  } else if (Object.prototype.hasOwnProperty.call(READING_FN, id)) {
+    body = <ReadingTool item={item} />;
+  } else {
+    body = <div />;
   }
-  if (id === 'zodiac') return <ZodiacTool />;
-  if (id === 'xiaoliuren') return <XiaoliurenTool />;
-  if (id === 'meihua' || ['lost', 'travel', 'exam', 'job', 'dispute', 'seek'].includes(id)) return <CastTool item={item} />;
-  if (id === 'datepick') return <DatepickTool />;
-  if (id === 'hexagram') return <HexagramTool item={item} />;
-  if (id === 'name') return <NameTool />;
-  if (id === 'tarot') return <TarotTool item={item} />;
-  if (id === 'natal') return <NatalTool item={item} />;
-  if (id === 'bazi') return <BaziTool item={item} />;
-  if (id === 'ziwei') return <ZiweiTool item={item} />;
-  if (id === 'dream') return <DreamTool />;
-  if (id === 'glyph') return <GlyphTool />;
-  if (id === 'lot') return <LotTool item={item} />;
-  if (id === 'jiaobei') return <JiaobeiTool item={item} />;
-  if (id === 'solar') return <SolarTool item={item} />;
-  if (id === 'harvest') return <HarvestTool item={item} />;
-  if (id === 'dayun') return <DayunTool item={item} />;
-  if (Object.prototype.hasOwnProperty.call(READING_FN, id)) return <ReadingTool item={item} />;
-  return <div />;
+  const showAiCard = FORTUNE_AVAILABLE_IDS.has(id) && !!result && id !== 'palm' && id !== 'home';
+  return (
+    <FortuneResultContext.Provider value={{ result, setResult }}>
+      {body}
+      {showAiCard && <FortuneAiCard item={item} result={result} />}
+    </FortuneResultContext.Provider>
+  );
 }

@@ -1,26 +1,17 @@
 import { useMemo, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpenCheck,
   CalendarDays,
-  Check,
-  ChevronDown,
   ClipboardList,
   Download,
-  LayoutGrid,
   Leaf,
   Sparkles,
   Trash2,
-  TrendingUp,
 } from 'lucide-react';
-import AssessmentGlyph from '../components/AssessmentGlyph';
-import { QuotientTrainingTrendBlock } from '../components/TrainingTrendBlock';
 import { PageIntro } from '../components/Layout';
 import { EmptyState } from '../components/UI';
-import { ASSESSMENTS, QUOTIENTS, SECTIONS, SECTION_MAP } from '../lib/data';
-import type { SectionMeta } from '../lib/data';
 import {
   currentStreak,
   dayKey,
@@ -31,7 +22,7 @@ import {
   sortedRecords,
 } from '../lib/helpers';
 import { useApp } from '../lib/storage';
-import type { AnyRecord, AssessmentRecord } from '../lib/types';
+import type { AnyRecord } from '../lib/types';
 
 function dayLabel(key: string): string {
   if (key === dayKey()) return '今天';
@@ -79,127 +70,6 @@ function RecordRow({ record, onDelete }: { record: AnyRecord; onDelete: (id: str
   );
 }
 
-interface SquareItem {
-  kind: 'quotient' | 'assess';
-  id: string;
-  name: string;
-  code: string;
-  tag: string;
-}
-
-const SQUARE_GROUPS: { section: SectionMeta; items: SquareItem[] }[] = [
-  {
-    section: SECTION_MAP.quotient,
-    items: QUOTIENTS.map((q) => ({ kind: 'quotient' as const, id: q.key, name: q.name, code: q.code, tag: q.tagline })),
-  },
-  ...SECTIONS.filter((s) => s.key !== 'quotient').map((section) => ({
-    section,
-    items: ASSESSMENTS.filter((a) => a.section === section.key).map((a) => ({
-      kind: 'assess' as const,
-      id: a.id,
-      name: a.name,
-      code: a.code,
-      tag: a.tag,
-    })),
-  })),
-];
-
-/** 记录页 · 全部测评的正方形画像格子：测过显示最近结果，没测过写「未测评」但依旧是正方形 */
-function AssessmentPortraitCard() {
-  const { state } = useApp();
-  const latest: Record<string, AssessmentRecord> = {};
-  [...state.records]
-    .filter((r) => r.type === 'assessment')
-    .sort((a, b) => b.ts - a.ts)
-    .forEach((r) => {
-      if (!latest[r.assessmentId]) latest[r.assessmentId] = r;
-    });
-  const total = SQUARE_GROUPS.reduce((n, group) => n + group.items.length, 0);
-  const testedTotal = SQUARE_GROUPS.reduce((n, group) => n + group.items.filter((it) => latest[it.id]).length, 0);
-
-  return (
-    <section className="paper-card record-portrait-card record-squares-card">
-      <header className="record-portrait-head">
-        <div><p className="section-kicker"><LayoutGrid size={14} /> 测评画像</p><h2>每一格，都是一次探索</h2></div>
-        <span className="soft-chip">已测 {testedTotal}/{total}</span>
-      </header>
-      {SQUARE_GROUPS.map(({ section, items }) => {
-        const done = items.filter((it) => latest[it.id]).length;
-        return (
-          <div className="record-square-group" key={section.key}>
-            <div className="record-square-group-head" style={{ '--sec': section.color } as CSSProperties}>
-              <strong>{section.name}</strong>
-              <span>{section.sub}</span>
-              <em>{done}/{items.length}</em>
-            </div>
-            <div className="record-square-grid">
-              {items.map((it) => {
-                const record = latest[it.id];
-                return (
-                  <Link
-                    key={`${it.kind}-${it.id}`}
-                    to={record ? `/result/${record.id}` : `/assess/${it.kind}/${it.id}`}
-                    data-assessment={it.id}
-                    data-kind={it.kind}
-                    className={`assess-card record-square ${record ? 'is-tested' : 'is-untested'}`}
-                    style={{ '--sec': section.color, '--sec-soft': section.soft, '--sec-ring': section.ring } as CSSProperties}
-                    aria-label={record ? `${it.name}，最近结果 ${displayRecordValue(record)}，点击查看完整结果` : `${it.name}，未测评，点击去测评`}
-                  >
-                    <div className="assess-card-head">
-                      <span className="assess-emoji"><AssessmentGlyph id={it.id} kind={it.kind} size={22} /></span>
-                    </div>
-                    <span className="assess-code">{it.code}</span>
-                    <div className="assess-card-copy">
-                      <h3>{it.name}</h3>
-                      <p>{it.tag}</p>
-                    </div>
-                    <div className="assess-card-foot">
-                      {record ? (
-                        <span className="assess-done"><Check size={12} /> {displayRecordValue(record)}</span>
-                      ) : (
-                        <span className="record-square-untested">未测评</span>
-                      )}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </section>
-  );
-}
-
-/** 记录页 · 十商训练走势：右上角下拉选商 + 按日期 / 按次数切换的组合图（与看板同一套可视化） */
-function TrainingTrendCard() {
-  const { state } = useApp();
-  const [selectedKey, setSelectedKey] = useState(QUOTIENTS[0].key);
-  const quotientKeys = new Set(QUOTIENTS.map((q) => q.key));
-  const records = state.practice.filter((p) => quotientKeys.has(p.dim));
-
-  return (
-    <section className="paper-card record-portrait-card record-trend-card">
-      <header className="record-portrait-head">
-        <div><p className="section-kicker"><TrendingUp size={14} /> 训练走势</p><h2>十商训练分数</h2></div>
-        <label className="quotient-select">
-          <select value={selectedKey} onChange={(e) => setSelectedKey(e.target.value)} aria-label="选择查看哪个商的训练走势">
-            {QUOTIENTS.map((q) => <option key={q.key} value={q.key}>{q.code} · {q.name}</option>)}
-          </select>
-          <ChevronDown size={14} aria-hidden="true" />
-        </label>
-      </header>
-      <QuotientTrainingTrendBlock selectedKey={selectedKey} />
-      {!records.length && (
-        <div className="record-trend-empty">
-          <span>还没有十商训练记录，完成一次情境训练就能看到分数柱和趋势线。</span>
-          <Link to="/train" className="btn btn-soft btn-sm">去练一练 <ArrowRight size={15} /></Link>
-        </div>
-      )}
-    </section>
-  );
-}
-
 export default function Records() {
   const { state, deleteRecord } = useApp();
   const [filter, setFilter] = useState<'all' | 'assessment' | 'practice' | 'paper'>('all');
@@ -223,9 +93,7 @@ export default function Records() {
   return (
     <div className="records-page page-enter">
       <PageIntro
-        kicker="只保存在这台设备"
         title="记录"
-        description="回看每一次认真作答的时刻。"
         action={
           <button className="btn btn-ghost btn-sm" onClick={() => downloadJson(`自画像-全部数据-${dayKey()}.json`, state)} disabled={!allRecords.length}>
             <Download size={16} /> 导出数据
@@ -238,11 +106,6 @@ export default function Records() {
         <div className="record-stat"><span><Sparkles size={18} /> 训练</span><strong>{practiceCount}<small> 次</small></strong></div>
         <div className="record-stat"><span><BookOpenCheck size={18} /> 自主出题</span><strong>{paperCount}<small> 份</small></strong></div>
         <div className="record-stat"><span><Leaf size={18} /> 连续练习</span><strong>{streak}<small> 天</small></strong></div>
-      </div>
-
-      <div className="record-visual-grid">
-        <AssessmentPortraitCard />
-        <TrainingTrendCard />
       </div>
 
       <div className="record-toolbar">

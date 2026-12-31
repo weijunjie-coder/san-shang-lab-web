@@ -62,7 +62,6 @@ export default function TrainingItem() {
             </div>
           </div>
           <p className="train-hero-focus">{item.focus}</p>
-          <p className="train-hero-desc">{item.desc}</p>
         </div>
         <div className="train-hero-side">
           <div className="train-stat-bubble"><strong>{records.length}</strong><span>次练习</span></div>
@@ -74,8 +73,7 @@ export default function TrainingItem() {
 
       <div className="scenes-heading">
         <div>
-          <p className="page-kicker">选择情境</p>
-          <h2>这次，遇到了什么？</h2>
+          <h2>选择情境</h2>
         </div>
         <div className="train-mode-tag"><ModeIcon size={15} /> {mode.label} · {mode.ref}</div>
       </div>

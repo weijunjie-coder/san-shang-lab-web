@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -50,7 +50,7 @@ function QuotientView({ record, result }: { record: AssessmentRecord; result: Qu
   const history = useApp().state.records
     .filter((r) => r.kind === 'quotient' && r.assessmentId === record.assessmentId)
     .sort((a, b) => a.ts - b.ts)
-    .map((r) => ({ label: new Date(r.ts).getMonth() + 1 + '/' + new Date(r.ts).getDate(), value: (r.result as QuotientResult).overall }));
+    .map((r) => ({ label: new Date(r.ts).getMonth() + 1 + '/' + new Date(r.ts).getDate(), value: (r.result as QuotientResult).percent ?? (r.result as QuotientResult).overall }));
   const style = { '--sec': '#287e5d', '--sec-soft': '#e7f1e8' } as CSSProperties;
 
   return (
@@ -59,17 +59,28 @@ function QuotientView({ record, result }: { record: AssessmentRecord; result: Qu
         <div className="result-hero-main">
           <span className="result-hero-emoji"><AssessmentGlyph id={record.assessmentId} kind="quotient" size={32} /></span>
           <div>
-            <p className="section-kicker">综合得分</p>
+            <p className="section-kicker">
+              {result.variantName
+                ? `${result.variantName}${result.toolName ? ` · ${result.toolName}` : ''}`
+                : result.toolName ? `参考方法：${result.toolName}` : '综合得分'}
+            </p>
             <div className="result-score-line">
-              <strong>{result.overall}</strong><span>/ 100</span>
+              <strong>{result.overall}</strong><span>{result.scoreMax ? `/ ${result.scoreMax}` : '参考指数'}</span>
+              {result.scoreLabel && !result.scoreMax && <em className="result-score-label">{result.scoreLabel}</em>}
             </div>
             <div className="result-level-row">
               <LevelPill label={result.level.label} color={levelColor(result.level.label)} />
               <p>{result.level.text}</p>
             </div>
+            {result.scoreNote && (
+              <p className="result-score-note">
+                {result.scoreNote}
+                {result.bandAdvice ? ` · 建议：${result.bandAdvice}` : ''}
+              </p>
+            )}
           </div>
         </div>
-        <ScoreRing value={result.overall} label={result.level.label} color={levelColor(result.level.label)} size={156} />
+        <ScoreRing value={result.percent ?? result.overall} label={result.level.label} color={levelColor(result.level.label)} size={156} />
       </section>
 
       <div className="result-two-col">
@@ -356,7 +367,7 @@ function AiInsightCard({ record }: { record: AssessmentRecord }) {
           <span className="ai-orb"><Sparkles size={20} /></span>
           <div>
             <p className="section-kicker">智能解读</p>
-            <h2>{insight ? '这份结果的另一种读法' : '让智能陪你多读一层'}</h2>
+            <h2>{insight ? '结果解读' : '生成解读'}</h2>
           </div>
         </div>
         {ready && <span className="ai-model-chip"><Bot size={14} /> {config.model}</span>}
@@ -366,7 +377,6 @@ function AiInsightCard({ record }: { record: AssessmentRecord }) {
         <>
           <AiText text={insight} />
           <div className="ai-card-foot">
-            <span>由你配置的模型生成，仅供自我参考。</span>
             {ready && (
               <button className="text-button" onClick={generate} disabled={loading}>
                 {loading ? <LoaderCircle size={14} className="spin" /> : <RotateCcw size={14} />} 重新生成
@@ -376,7 +386,6 @@ function AiInsightCard({ record }: { record: AssessmentRecord }) {
         </>
       ) : (
         <div className="ai-empty">
-          <p>{ready ? '把上面的结果交给你的模型，得到一段只针对这份结果的解读。' : '配置你自己的模型后，可以为这份结果生成个性化解读。'}</p>
           {ready ? (
             <button className="btn btn-ai" onClick={generate} disabled={loading}>
               {loading ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}
@@ -404,12 +413,6 @@ export default function Result() {
   const { id } = useParams<{ id: string }>();
   const { state } = useApp();
   const record = state.records.find((r) => r.id === id);
-
-  const bestNext = useMemo(() => {
-    if (!record) return null;
-    if (record.kind === 'quotient') return getQuotient(record.assessmentId)?.intro;
-    return getAssessment(record.assessmentId)?.intro;
-  }, [record]);
 
   if (!record) {
     return (
@@ -465,8 +468,6 @@ export default function Result() {
         <Link to="/assess" className="btn btn-ghost"><BookOpen size={17} /> 探索其他测评</Link>
         <Link to="/records" className="btn btn-ghost">全部记录 <ArrowRight size={17} /></Link>
       </div>
-
-      {bestNext && <p className="disclaimer-line">{bestNext.note}</p>}
     </div>
   );
 }

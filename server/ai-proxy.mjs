@@ -119,7 +119,8 @@ export function createAiProxyMiddleware() {
     }
 
     try {
-      const body = await readJsonBody(req);
+      // 占卜识图会携带压缩后的图片 data URL，留足图片请求的正文空间。
+      const body = await readJsonBody(req, 8 * 1024 * 1024);
       const baseUrl = String(body.baseUrl || '').trim();
       const apiKey = String(body.apiKey || '').trim();
       const model = String(body.model || '').trim();
@@ -158,7 +159,7 @@ export function createAiProxyMiddleware() {
         model,
         messages: messages.map((m) => ({
           role: String(m.role || 'user'),
-          content: String(m.content || ''),
+          content: Array.isArray(m.content) ? m.content : String(m.content || ''),
         })),
         temperature: typeof body.temperature === 'number' ? body.temperature : 0.5,
         max_tokens: typeof body.max_tokens === 'number' ? Math.max(1, Math.min(12000, Math.round(body.max_tokens))) : 1200,

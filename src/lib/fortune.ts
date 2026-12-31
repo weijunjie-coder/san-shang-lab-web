@@ -40,12 +40,13 @@ export function getFortuneGroup(key: string): FortuneGroup | undefined {
   return FORTUNE_GROUPS.find((group) => group.key === key);
 }
 
-/** 已接入交互页的工具；识图类的 palm / home 暂未提供图片识别。 */
+/** 已接入交互页的工具。 */
 export const FORTUNE_AVAILABLE_IDS = new Set([
   'zodiac', 'xiaoliuren', 'meihua', 'hexagram', 'name', 'tarot', 'natal',
   'bazi', 'ziwei', 'dream', 'glyph', 'lot', 'jiaobei', 'solar', 'harvest',
   'dayun', 'lost', 'travel', 'exam', 'job', 'dispute', 'seek', 'datepick',
   'marriage', 'career', 'wealth', 'compat', 'helper', 'teamwork', 'children',
+  'palm', 'home',
 ]);
 
 /** 这些工具需要先选择或输入的内容较少，给卡片提供简洁的入口提示。 */
@@ -60,7 +61,8 @@ export function fortuneNeedLabel(item: FortuneItem): string {
   if (item.id === 'datepick') return '选择日期范围';
   if (item.id === 'harvest') return '选择地区与节气';
   if (['marriage', 'career', 'wealth', 'compat', 'helper', 'teamwork', 'children', 'dayun'].includes(item.id)) return '输入出生信息';
-  if (item.id === 'palm' || item.id === 'home') return '需要图片识别';
+  if (item.id === 'palm') return '上传手掌照片';
+  if (item.id === 'home') return '上传户型图';
   if (['lost', 'travel', 'exam', 'job', 'dispute', 'seek', 'meihua', 'hexagram', 'xiaoliuren', 'solar'].includes(item.id)) return '按时间或数字起卦';
   return item.tag;
 }

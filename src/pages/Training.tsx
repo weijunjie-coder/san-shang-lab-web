@@ -21,16 +21,14 @@ export default function Training() {
   return (
     <div className="training-page page-enter">
       <PageIntro
-        kicker={`18 项训练 · 已练 ${totalDone} 个情境`}
+        kicker={`已练 ${totalDone} 个情境`}
         title="情境训练"
-        description="把「如果是我」写下来，得到逐条反馈。"
       />
 
       <div className="training-overview">
         <div className="overview-leaf"><Footprints size={23} /></div>
         <div>
-          <strong>每一次练习，都是一次预演</strong>
-          <span>共 {TRAINING_ITEMS.length * 8} 个真实场景</span>
+          <strong>共 {TRAINING_ITEMS.length * 8} 个场景</strong>
         </div>
       </div>
 
@@ -41,8 +39,7 @@ export default function Training() {
           <section className="train-section" key={section.key} style={{ '--sec': theme.color, '--sec-soft': theme.soft } as CSSProperties}>
             <header className="assess-section-head">
               <div className="assess-section-title">
-                <span className="train-section-number">{String(items.length).padStart(2, '0')}</span>
-                <div><h2>{section.key === 'quotient' ? '商值成长' : section.name.replace('训练', '')}</h2><p>{section.en}</p></div>
+                <div><h2>{section.key === 'quotient' ? '商值成长' : section.name.replace('训练', '')}</h2></div>
               </div>
               <span className="section-count">{items.length} 项</span>
             </header>

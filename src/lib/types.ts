@@ -15,6 +15,8 @@ export interface Question {
   trait?: string;
   axis?: string;
   options?: QuestionOption[];
+  /** 客观题正确选项序号（1 起始），仅专业测评方法题库使用 */
+  correct?: number;
 }
 
 export interface Level {
@@ -75,9 +77,75 @@ export interface AssessmentBasis {
   caveat: string;
 }
 
+export interface ProMethodTool {
+  /** 工具缩写，如 WAIS、WISC、EIS */
+  abbr?: string;
+  /** 工具全称 */
+  name: string;
+  /** 适用人群或版本说明 */
+  audience?: string;
+  /** 工具的一句话说明 */
+  note?: string;
+}
+
+export interface ProScoreBand {
+  /** 分数区间，如 90–109 */
+  range: string;
+  /** 对应水平，如 平均 */
+  label: string;
+  /** 区间补充说明 */
+  desc: string;
+}
+
+export interface ProMethodInfo {
+  /** 常用专业测评工具 */
+  tools: ProMethodTool[];
+  /** 量表分数说明 */
+  scoreNote: string;
+  /** 测评方法介绍 */
+  intro: string;
+  /** 专业量表分数区间（目前用于智商韦氏量表） */
+  bandsTitle?: string;
+  bands?: ProScoreBand[];
+  bandsNote?: string;
+  /** 线上测评与专业施测的边界说明 */
+  disclaimer?: string;
+}
+
+export interface ProScoringBand {
+  min: number;
+  max: number;
+  label: string;
+  text: string;
+  advice?: string;
+}
+
+export interface ProScoringConfig {
+  /** percent：百分制；linear：线性换算总分（如 ARP 0–200）；iq：韦氏标准分映射 */
+  mode: 'percent' | 'linear' | 'iq';
+  max?: number;
+  label?: string;
+  bands: ProScoringBand[];
+}
+
+export interface ProVariant {
+  key: string;
+  name: string;
+  tool?: string;
+  audience?: string;
+  description: string;
+  questionType: 'likert' | 'choice';
+  allowAi: boolean;
+  scoring: ProScoringConfig;
+}
+
 export interface QuotientMeta {
   key: string;
   basis?: AssessmentBasis;
+  /** 该商值的专业测评方法与分数说明 */
+  method?: ProMethodInfo;
+  scoring?: ProScoringConfig;
+  variants?: ProVariant[];
   name: string;
   code: string;
   tagline: string;
@@ -213,7 +281,21 @@ export interface QuotientSubScore {
 export interface QuotientResult {
   mode: 'quotient';
   kind: 'quotient';
+  /** 展示用总分：百分制 / ARP 0–200 / 韦氏估算标准分 */
   overall: number;
+  /** 归一化到 0–100，用于进度环、雷达与趋势对比 */
+  percent?: number;
+  /** 展示满分的分母；智商标准分不展示分母 */
+  scoreMax?: number;
+  scoreLabel?: string;
+  scoreNote?: string;
+  variantKey?: string;
+  variantName?: string;
+  toolName?: string;
+  correctCount?: number;
+  questionCount?: number;
+  bandText?: string;
+  bandAdvice?: string;
   level: Level;
   subs: QuotientSubScore[];
   strongest: string;
@@ -376,6 +458,10 @@ export interface QuizDraft {
   kind: QuestionKind;
   id: string;
   tier: Tier;
+  /** 专业测评版本，如 wais、wisc、eis、msceit */
+  variantKey?: string;
+  /** 实际取题的题库键，如 iq、iq:wisc、eq:msceit */
+  bankKey?: string;
   setIndex: number;
   questions: Question[];
   answers: Record<string, number>;

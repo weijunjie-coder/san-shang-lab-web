@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -8,20 +8,19 @@ import {
   Download,
   Eraser,
   ImagePlus,
-  Info,
   Leaf,
   Monitor,
   Moon,
   Palette,
   Pencil,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
   Sun,
   Trash2,
 } from 'lucide-react';
 import { Modal } from '../components/UI';
 import Avatar from '../components/Avatar';
+import AssessmentGlyph from '../components/AssessmentGlyph';
 import { readAvatarFile } from '../lib/avatar';
 import {
   ACCENT_PRESETS,
@@ -282,7 +281,6 @@ export default function Me() {
     <div className="me-page page-enter">
       <header className="me-heading">
         <div>
-          <p className="page-kicker">我的档案</p>
           <h1>我的</h1>
         </div>
         <button className="btn btn-ghost btn-sm" onClick={openEditor}><Pencil size={15} /> 编辑资料</button>
@@ -307,23 +305,32 @@ export default function Me() {
 
       <section className="paper-card quotient-overview">
         <header className="card-head">
-          <div><p className="section-kicker">商值地图</p><h2>已经点亮的部分</h2></div>
+          <div><h2>商值地图</h2></div>
           <span className="coverage-count">{covered} / 10</span>
         </header>
         <div className="quotient-grid">
           {QUOTIENTS.map((q) => {
             const rec = latest[q.key];
             const result = rec?.result as QuotientResult | undefined;
+            // 每个商值用各自主题色做手账便签点缀；未测也保持同一套尺寸与图标
+            const tileAccent = (q.intro as { color?: string } | undefined)?.color || 'var(--brand)';
             return (
               <Link
                 to={`/assess/quotient/${q.key}`}
                 key={q.key}
                 className={`quotient-tile ${rec ? 'is-on' : ''}`}
+                style={{ '--tile-accent': tileAccent } as CSSProperties}
               >
-                <span className="quotient-tile-code">{q.code}</span>
+                <span className="quotient-tile-head">
+                  <span className="quotient-tile-icon"><AssessmentGlyph id={q.key} kind="quotient" size={19} /></span>
+                  <span className="quotient-tile-code">{q.code}</span>
+                </span>
                 <span className="quotient-tile-name">{q.name}</span>
                 {result ? (
-                  <><span className="quotient-tile-score">{result.overall}</span><span className="quotient-tile-level">{result.level.label}</span></>
+                  <span className="quotient-tile-result">
+                    <span className="quotient-tile-score">{result.overall}</span>
+                    <span className="quotient-tile-level">{result.level.label}</span>
+                  </span>
                 ) : (
                   <span className="quotient-tile-empty">未测</span>
                 )}
@@ -339,8 +346,7 @@ export default function Me() {
       {/* 页面设置：与小程序「显示设置」同步 */}
       <section className="paper-card appearance-card">
         <header className="card-head">
-          <div><p className="section-kicker"><Palette size={15} /> 页面设置</p><h2>把界面调成你喜欢的样子</h2></div>
-          <span className="appearance-head-badge"><Check size={13} /> 与小程序版同步</span>
+          <div><h2>页面设置</h2></div>
         </header>
 
         <div className="style-picker" role="group" aria-label="视觉风格">
@@ -385,7 +391,6 @@ export default function Me() {
           <div className="custom-panel">
             <div className="custom-panel-head">
               <strong>自定义外观</strong>
-              <span>改动即时生效，仅保存在本机</span>
             </div>
             <div className="custom-panel-body">
               <div className="custom-controls">
@@ -410,7 +415,7 @@ export default function Me() {
                   {palette && (
                     <div className="photo-palette-bar">
                       <span className="photo-palette-label">
-                        <Sparkles size={13} /> 照片主色 {palette.dominant} · 已自动推荐字色 / 框色 / 标签色 / 透明度，可自行修改
+                        <Sparkles size={13} /> 照片主色 {palette.dominant}
                       </span>
                       <div className="photo-palette-chips" aria-label="照片推荐配色">
                         <i style={{ background: palette.ink }} title={`推荐字体色 ${palette.ink}`} />
@@ -439,26 +444,23 @@ export default function Me() {
                     onChange={(e) => setSetting('bgOpacity', Number(e.target.value))}
                     aria-label="背景透明度"
                   />
-                  <span className="custom-field-hint">100% 为原图，调低可让照片变淡、文字更清楚</span>
                 </div>
 
                 <ColorField label="自定义字体颜色" field="ink" value={s.ink} options={INK_PRESETS} onChange={setColorField} recommended={palette?.ink} />
-                <ColorField label="框线颜色" field="frame" value={s.frame} options={FRAME_PRESETS} onChange={setColorField} hint="卡片边框、分割线与控件外框会一起换色" recommended={palette?.frame} />
+                <ColorField label="框线颜色" field="frame" value={s.frame} options={FRAME_PRESETS} onChange={setColorField} recommended={palette?.frame} />
                 <ColorField label="标签与强调色" field="accent" value={s.accent} options={ACCENT_PRESETS} onChange={setColorField} recommended={palette?.accent} />
               </div>
 
               <aside className="appearance-preview" aria-label="外观实时预览">
-                <span className="appearance-preview-label"><Info size={13} /> 实时预览</span>
                 <div className="preview-sheet">
                   <div className="preview-sheet-top">
                     <strong>今日小记</strong>
                     <span className="preview-chip">成长标签</span>
                   </div>
                   <div className="preview-frame-line" />
-                  <p>字体颜色、框线颜色和标签色会同步应用到全部页面。</p>
                   <button type="button" className="preview-btn" tabIndex={-1}>继续记录 <ArrowRight size={13} /></button>
                   <div className="preview-frame-line" />
-                  <div className="preview-ink-line"><Leaf size={13} /> 次级文字与描边会跟随主色自动调和</div>
+                  <div className="preview-ink-line"><Leaf size={13} /></div>
                 </div>
                 <div className="custom-reset-row">
                   <button type="button" className="custom-reset-btn" onClick={resetAppearance}>
@@ -466,11 +468,6 @@ export default function Me() {
                   </button>
                 </div>
               </aside>
-            </div>
-
-            <div className="appearance-notice">
-              <Info size={14} />
-              <span>上传照片会自动提取主色，推荐匹配的字色、框色、标签色与背景透明度；这些都只是推荐，你随时可以手动改回。夜间模式不会覆盖你的风格与配色，只是整体调暗、降低刺眼感，照片背景会加一层暗色薄纱。</span>
             </div>
           </div>
         )}
@@ -487,7 +484,7 @@ export default function Me() {
 
       <div className="me-grid is-single">
         <section className="paper-card data-card">
-          <header className="card-head"><div><p className="section-kicker"><ShieldCheck size={15} /> 数据</p><h2>只属于你的成长档案</h2></div></header>
+          <header className="card-head"><div><h2>数据</h2></div></header>
           <div className="data-actions">
             <button onClick={() => downloadJson(`自画像-我的数据-${dayKey()}.json`, state)}>
               <span><Download size={17} /> 导出全部数据</span><ArrowRight size={15} />
@@ -537,7 +534,6 @@ export default function Me() {
           <div className="profile-birth-block">
             <div className="profile-birth-head">
               <strong>出生信息</strong>
-              <span>用于每日运势自动排盘，只保存在本机</span>
             </div>
             <div className="fortune-birth-grid">
               <label className="fortune-birth-field is-wide">
@@ -562,7 +558,6 @@ export default function Me() {
                 </select>
               </label>
             </div>
-            <p className="profile-birth-note">时辰不确定可先按 12:00；保存后看板与每日运势页每天自动生成当天手账。</p>
           </div>
         </div>
       </Modal>

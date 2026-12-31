@@ -9,14 +9,10 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   LoaderCircle,
   PlugZap,
   Save,
-  ShieldCheck,
-  Sparkles,
   Trash2,
-  Wifi,
 } from 'lucide-react';
 import { PageIntro } from '../components/Layout';
 import { AiError, testModelConnection } from '../lib/ai';
@@ -159,9 +155,7 @@ export default function ModelConfigPage() {
   return (
     <div className="model-page page-enter">
       <PageIntro
-        kicker="智能设置"
         title="模型配置"
-        description="填你自己的模型 Key，在测评和训练里使用智能解读与点评。"
         action={<Link to="/me" className="btn btn-ghost btn-sm"><ArrowLeft size={16} /> 返回我的</Link>}
       />
 
@@ -169,8 +163,7 @@ export default function ModelConfigPage() {
         <form className="model-main" onSubmit={handleSaveAndTest} noValidate>
           <section className="paper-card model-provider-card">
             <header className="card-head">
-              <div><p className="section-kicker"><Bot size={15} /> 模型服务</p><h2>选择你的服务商</h2></div>
-              <span className="model-safe-tag"><ShieldCheck size={14} /> 仅保存在当前浏览器</span>
+              <div><h2>选择你的服务商</h2></div>
             </header>
             <div className="provider-grid" role="group" aria-label="模型服务商">
               {MODEL_PROVIDERS.map((item) => {
@@ -194,8 +187,7 @@ export default function ModelConfigPage() {
 
           <section className="paper-card model-fields-card">
             <header className="card-head">
-              <div><p className="section-kicker"><KeyRound size={15} /> 接口与密钥</p><h2>{provider.name} 的连接信息</h2></div>
-              <span className="model-provider-hint">{provider.tagline}</span>
+              <div><h2>{provider.name} 的连接信息</h2></div>
             </header>
 
             <label className="model-field" htmlFor="model-base-url">
@@ -235,7 +227,7 @@ export default function ModelConfigPage() {
             )}
 
             <label className="model-field" htmlFor="model-api-key">
-              <span className="model-field-label">API Key <em>只保存在此浏览器</em></span>
+              <span className="model-field-label">API Key</span>
               <div className="model-key-row">
                 <input
                   id="model-api-key"
@@ -256,7 +248,7 @@ export default function ModelConfigPage() {
 
           <section className="paper-card model-connection-card">
             <header className="card-head">
-              <div><p className="section-kicker"><Wifi size={15} /> 连接方式</p><h2>请求怎样到达模型</h2></div>
+              <div><h2>连接方式</h2></div>
             </header>
             <div className="connection-grid" role="group" aria-label="连接方式">
               {CONNECTION_OPTIONS.map((item) => (
@@ -272,9 +264,6 @@ export default function ModelConfigPage() {
                 </button>
               ))}
             </div>
-            {config.connection === 'proxy' && (
-              <p className="model-inline-note"><PlugZap size={14} /> 需要站点通过 npm start 部署，智能代理才可用。</p>
-            )}
           </section>
         </form>
 
@@ -285,17 +274,6 @@ export default function ModelConfigPage() {
             </div>
             <p className="section-kicker">当前状态</p>
             <h2>{statusTitle}</h2>
-            <p className="model-status-copy">
-              {testing
-                ? '正在向模型发送一条测试消息，通常只需要几秒。'
-                : result?.ok
-                  ? '可以回到测评结果页或训练页使用智能功能了。'
-                  : result
-                    ? '检查接口地址、模型名和 API Key 后再试一次。'
-                    : savedReady
-                      ? '可以测试连接，也可以直接使用智能解读与点评。'
-                      : '填入服务商给你的接口地址、模型名和 API Key。'}
-            </p>
 
             {ready && (
               <dl className="model-summary">
@@ -323,10 +301,6 @@ export default function ModelConfigPage() {
               </div>
             )}
 
-            {dirty && ready && (
-              <p className="model-unsaved"><Sparkles size={14} /> 修改尚未保存，点击下方按钮会保存并测试。</p>
-            )}
-
             <button className="btn btn-primary btn-wide model-submit" type="button" onClick={() => handleSaveAndTest()} disabled={!ready || testing}>
               {testing ? <LoaderCircle size={17} className="spin" /> : <PlugZap size={17} />}
               {testing ? '正在测试连接…' : '保存并测试连接'}
@@ -337,8 +311,6 @@ export default function ModelConfigPage() {
             {savedReady && (
               <button className="text-button model-clear" type="button" onClick={handleClear}><Trash2 size={14} /> 清除模型配置</button>
             )}
-
-            <p className="model-aside-note"><ShieldCheck size={14} /> 密钥不会写入网页代码，也不会上传到本站数据库。</p>
           </section>
         </aside>
       </div>

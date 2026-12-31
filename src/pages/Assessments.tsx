@@ -79,7 +79,6 @@ function BuilderBanner() {
       <span className="builder-banner-icon"><PenLine size={23} strokeWidth={1.7} /></span>
       <span className="builder-banner-copy">
         <strong>自主出题</strong>
-        <span>自己定题量和范围，组一张专属练习卷</span>
       </span>
       <span className="builder-banner-action">去组卷 <ArrowRight size={16} /></span>
     </Link>
@@ -108,7 +107,6 @@ function FortuneTeaser() {
           <span className="section-icon"><Sparkles size={23} strokeWidth={1.8} /></span>
           <div>
             <h2>占卜与术数</h2>
-            <p>传统文化视角 · 仅供娱乐参考</p>
           </div>
         </div>
         <span className="section-count">{FORTUNE_ITEMS.length} 项</span>
@@ -151,9 +149,8 @@ export default function Assessments() {
   return (
     <div className="assessments-page page-enter">
       <PageIntro
-        kicker={`22 项自评 · 32 项传统文化 · 已探索 ${covered} 项`}
+        kicker={`已探索 ${covered} 项`}
         title="测评"
-        description={filter === 'fortune' ? '传统文化视角，仅供娱乐与自我观照。' : '选一项感兴趣的，答案没有好坏。'}
       />
 
       <div className="assess-filter" role="tablist" aria-label="测评分类">
@@ -213,9 +210,6 @@ export default function Assessments() {
                     />
                   ))}
             </div>
-            {section.key === 'social' && (
-              <p className="section-note">自评式压力感受，不作为心理诊断或筛查。</p>
-            )}
           </section>
         );
       })}

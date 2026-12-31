@@ -8,23 +8,72 @@ import http from 'node:http';
 
 const port = Number(process.env.MOCK_PORT || 48999);
 
+function contentText(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content.map((part) => {
+    if (typeof part === 'string') return part;
+    if (part && part.type === 'text') return String(part.text || '');
+    if (part && part.type === 'image_url') return '[image]';
+    return '';
+  }).join('\n');
+}
+
 function contentFor(messages) {
-  const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');
-  const user = messages.filter((m) => m.role === 'user').map((m) => m.content).join('\n');
+  const system = messages.filter((m) => m.role === 'system').map((m) => contentText(m.content)).join('\n');
+  const user = messages.filter((m) => m.role === 'user').map((m) => contentText(m.content)).join('\n');
+  const hasImage = messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p && p.type === 'image_url'));
 
   if (system.includes('连接测试助手')) return '连接成功';
-  if (system.includes('中文自评量表出题助手')) {
+  if (system.includes('占卜与术数解读助手')) {
+    return JSON.stringify({
+      title: '把这次结果讲成大白话',
+      summary: '你正在认真看眼前这一步。这次的结果更像一面镜子，提醒你先分清自己能掌控的部分，再把注意力放回今天能做的事。',
+      sections: [
+        { title: '核心信息', body: '这次解读的依据来自本地规则的测算结果。先记住最有帮助的那条线索，不需要把所有术语都记住。', evidence: '来自本次本地结果摘要', detail: ['先看眼前这一步'] },
+        { title: '关系与相处', body: '在人与人的关系里，先确认彼此在意的点，再表达你的想法，会比急着给结论更有帮助。', evidence: '传统象意', detail: [] },
+        { title: '事业与方向', body: '把目标拆成今天能完成的一小步，先做起来，再根据反馈调整方向。', evidence: '本地结果提示', detail: ['先完成一件小事'] },
+        { title: '生活提醒', body: '给自己留一点缓冲时间，保持作息和节奏，重要的事不必一次决定。', evidence: '传统提醒', detail: [] },
+      ],
+      actions: ['把眼下最在意的一件事写下来', '今天先推进其中最小的一步'],
+    });
+  }
+  if (system.includes('手相解读师傅')) {
+    return hasImage
+      ? '掌型与整体气质\n你的掌心纹路清晰，掌型偏方中有柔，整体呈现出做事有条理、愿意承担的一面。\n\n姻缘与婚姻\n你在关系里更看重稳定与回应，适合把真实感受直接说出来。\n\n性格倾向\n你通常先观察再行动，熟悉之后会展现热情与坚持。\n\n事业与方向\n适合需要耐心、条理与长期投入的方向，遇到变化时先抓重点。\n\n健康与状态\n日常留意休息与放松，给眼睛和肩颈留出休息的时间。'
+      : '没有收到图片，暂时无法辨认手掌照片。';
+  }
+  if (system.includes('阳宅解读师傅')) {
+    return hasImage
+      ? '格局与整体\n户型整体方正，主要空间分布较清楚，适合分区明确地安排日常活动。\n\n采光与通风\n保持南北主要窗门的通风路线，避免用家具挡住采光面。\n\n动线安排\n入户到客厅的动线尽量保持畅通，常用物品放在顺手的位置。\n\n居住舒适度\n休息区与活动区适当分开，会让日常起居更从容。'
+      : '没有收到图片，暂时无法辨认户型图。';
+  }
+  if (system.includes('中文专业测评出题助手') || system.includes('中文自评量表出题助手')) {
     const count = Number((user.match(/题量：(\d+)/) || [])[1] || 5);
     const isMbti = user.includes('MBTI 情境二选一');
-    const list = Array.from({ length: count }, (_, i) => isMbti
-      ? {
+    // 四选一专业客观题（智商/财商/MSCEIT 等版本）：返回带选项与正确项序号的模拟题
+    const isChoice = user.includes('四选一专业客观题');
+    const list = Array.from({ length: count }, (_, i) => {
+      if (isMbti) {
+        return {
           text: `智能测试情境 ${i + 1}：社团要临时调整周末活动安排，你会先怎么参与？`,
           left: '先把想到的新安排说出来，再听大家补充',
           right: '先把大家的想法听完，再慢慢整理自己的方案',
-        }
-      : {
-          text: `智能测试题 ${i + 1}：面对一个没做过的小任务，我会先弄清最关键的下一步。`,
-        });
+        };
+      }
+      if (isChoice) {
+        return {
+          sub: '',
+          text: `智能测试题 ${i + 1}：请根据题干条件选出唯一正确的一项。`,
+          options: ['选项 A', '选项 B', '选项 C', '选项 D'],
+          answer: (i % 4) + 1,
+        };
+      }
+      return {
+        text: `智能测试题 ${i + 1}：面对一个没做过的小任务，我会先弄清最关键的下一步。`,
+        reverse: i % 4 === 3,
+      };
+    });
     return JSON.stringify(list);
   }
   if (system.includes('自评结果解读者')) {

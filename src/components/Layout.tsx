@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpenCheck, Bot, ClipboardList, Home, Leaf, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
+import { BookOpenCheck, Bot, ClipboardList, Home, Leaf, Sparkles, UserRound, X } from 'lucide-react';
 import { useEffect } from 'react';
 import Avatar from './Avatar';
 import { currentStreak } from '../lib/helpers';
@@ -69,7 +69,6 @@ export function AppShell() {
             <Avatar name={state.profile.name} color={state.profile.color} size="sm" photo={avatarPhoto} />
             <span className="side-profile-copy">
               <strong>{state.profile.name || '小满'}</strong>
-              <small><ShieldCheck size={12} /> 仅保存在本机</small>
             </span>
             <span className="side-profile-arrow">›</span>
           </button>

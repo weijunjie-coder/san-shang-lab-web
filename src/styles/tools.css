@@ -118,16 +118,45 @@ html[data-style="journal"] .record-square.assess-card:hover { box-shadow: 0 10px
 .leaf-two { right: 109px; bottom: 2px; transform: rotate(-24deg); }
 .quotient-overview { margin-bottom: 21px; padding-bottom: 20px; }
 .coverage-count { color: var(--brand); font-family: var(--font-serif); font-size: 1rem; font-weight: 700; white-space: nowrap; }
-.quotient-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
-.quotient-tile { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 10px 11px 9px; border: 1px dashed var(--line-strong); border-radius: 15px; background: var(--bg); transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
-.quotient-tile:hover { transform: translateY(-2px); border-color: var(--brand-line); }
-.quotient-tile.is-on { border-style: solid; border-color: var(--brand-line); background: var(--card); box-shadow: 0 6px 14px rgba(45, 93, 63, 0.06); }
-.quotient-tile-code { color: var(--ink-3); font-family: var(--font-serif); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; }
-.quotient-tile.is-on .quotient-tile-code { color: var(--brand); }
-.quotient-tile-name { font-size: 0.79rem; font-weight: 600; line-height: 1.45; }
-.quotient-tile-score { color: var(--brand-deep); font-family: var(--font-serif); font-size: 1.35rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.quotient-tile-level { color: var(--ink-3); font-size: 0.61rem; }
-.quotient-tile-empty { margin-top: 2px; color: var(--ink-3); font-size: 0.67rem; }
+.quotient-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 11px; align-items: stretch; }
+.quotient-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: 100%;
+  min-height: 132px;
+  padding: 19px 13px 11px;
+  border: 1px dashed color-mix(in srgb, var(--tile-accent) 30%, var(--line-strong));
+  border-radius: 11px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--tile-accent) 8%, var(--card)) 0%, var(--card) 72%);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--bg-deep) 10%, transparent);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+/* 顶部一小段和纸胶带，让每个商值格子像钉在手账上的便签 */
+.quotient-tile::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 36px;
+  height: 11px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--tile-accent) 38%, transparent) 0 4px, color-mix(in srgb, var(--tile-accent) 22%, transparent) 4px 8px);
+  opacity: 0.75;
+  clip-path: polygon(2% 4%, 98% 0, 100% 94%, 0 100%);
+}
+.quotient-tile:nth-child(even)::before { transform: translateX(-50%) rotate(2.2deg); }
+.quotient-tile:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tile-accent) 55%, var(--line-strong)); box-shadow: 0 8px 16px color-mix(in srgb, var(--bg-deep) 14%, transparent); }
+.quotient-tile.is-on { border-style: solid; border-color: color-mix(in srgb, var(--tile-accent) 46%, var(--line-strong)); background: linear-gradient(165deg, color-mix(in srgb, var(--tile-accent) 11%, var(--card)) 0%, var(--card) 78%); box-shadow: 0 7px 15px color-mix(in srgb, var(--bg-deep) 13%, transparent); }
+.quotient-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 1px; }
+.quotient-tile-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: color-mix(in srgb, var(--tile-accent) 68%, var(--ink)); background: color-mix(in srgb, var(--tile-accent) 14%, var(--card)); border: 1px solid color-mix(in srgb, var(--tile-accent) 22%, transparent); }
+.quotient-tile-code { padding: 2px 5px; border: 1px dashed color-mix(in srgb, var(--tile-accent) 36%, var(--line-strong)); border-radius: 4px; color: color-mix(in srgb, var(--tile-accent) 68%, var(--ink)); background: color-mix(in srgb, var(--card) 72%, transparent); font-family: var(--font-serif); font-size: 0.61rem; font-weight: 700; letter-spacing: 0.05em; }
+.quotient-tile-name { font-size: 0.82rem; font-weight: 700; line-height: 1.45; }
+.quotient-tile-result { display: flex; align-items: baseline; gap: 5px; margin-top: auto; padding-top: 6px; border-top: 1px dashed color-mix(in srgb, var(--tile-accent) 22%, var(--line)); }
+.quotient-tile-score { color: color-mix(in srgb, var(--tile-accent) 68%, var(--ink)); font-family: var(--font-serif); font-size: 1.42rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.quotient-tile-level { color: var(--ink-3); font-size: 0.62rem; }
+.quotient-tile-empty { align-self: flex-start; margin-top: auto; padding: 2px 7px; border: 1px dashed color-mix(in srgb, var(--tile-accent) 28%, var(--line-strong)); border-radius: 999px; background: color-mix(in srgb, var(--card) 64%, transparent); color: var(--ink-3); font-size: 0.64rem; line-height: 1.4; }
 .last-activity { display: flex; align-items: center; gap: 5px; margin: 13px 0 0; color: var(--ink-3); font-size: 0.7rem; }
 .me-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 19px; }
 .me-grid > .paper-card { margin-bottom: 0; }

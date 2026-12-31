@@ -10,6 +10,8 @@ import {
   pickQuestions,
   nextSetIndex,
   QUOTIENT_BANKS,
+  quotientBankKey,
+  quotientVariantOf,
 } from '../lib/data';
 import { createId } from '../lib/helpers';
 import { paletteStyle, quizPaletteAt } from '../lib/quizPalette';
@@ -38,7 +40,8 @@ export default function Quiz() {
   const { state, addAssessment } = useApp();
   const kind = params.kind === 'quotient' ? 'quotient' : 'assess';
   const id = params.id || '';
-  const key = `${kind}:${id}`;
+  // 商值测评升级为专业方法题库后使用 v2 草稿键，避免加载到旧版 Likert 草稿导致维度不匹配
+  const key = kind === 'quotient' ? `${kind}:${id}:v2` : `${kind}:${id}`;
   const meta = kind === 'quotient' ? getQuotient(id) : getAssessment(id);
   const [draft, setDraft] = useState<QuizDraft | null>(() => getDraft(key));
   const submitted = useRef(false);
@@ -52,14 +55,19 @@ export default function Quiz() {
   useEffect(() => {
     if (draft || !meta) return;
     const tier: Tier = 'basic';
-    // 每次从三套平行题里取与上次不同的一套，避免连续两次做到同一套
-    const setIndex = nextSetIndex(kind, id, 3);
-    const questions = pickQuestions(kind, id, tier, setIndex).questions;
+    const variant = kind === 'quotient' ? quotientVariantOf(id, getQuotient(id)?.variants?.[0]?.key) : undefined;
+    // 每次从三套平行题里取与上次不同的一套，避免连续两次做到同一套；版本题库独立轮换
+    const cycleScope = variant ? `${id}:${variant.key}` : undefined;
+    const setIndex = nextSetIndex(kind, id, 3, cycleScope);
+    const bankKey = kind === 'quotient' ? quotientBankKey(id, variant?.key) : undefined;
+    const questions = pickQuestions(kind, id, tier, setIndex, bankKey).questions;
     const next: QuizDraft = {
       key,
       kind,
       id,
       tier,
+      variantKey: variant?.key,
+      bankKey,
       setIndex,
       questions,
       answers: {},
@@ -129,7 +137,7 @@ export default function Quiz() {
     submitted.current = true;
     let result;
     if (kind === 'quotient') {
-      result = computeQuotientResult(getQuotient(id)!, draft.questions, draft.answers);
+      result = computeQuotientResult(getQuotient(id)!, draft.questions, draft.answers, draft.variantKey);
     } else {
       result = computeAssessmentResult(getAssessment(id)!, draft.questions, draft.answers);
     }
@@ -162,7 +170,7 @@ export default function Quiz() {
     const onKey = (e: KeyboardEvent) => {
       if (!draft || !current || e.metaKey || e.ctrlKey || e.altKey) return;
       const number = Number(e.key);
-      if (number >= 1 && number <= (current.options ? 2 : 5)) {
+      if (number >= 1 && number <= (current.options ? current.options.length : 5)) {
         e.preventDefault();
         selectAnswer(number);
         return;
@@ -204,8 +212,11 @@ export default function Quiz() {
   // 每 10 题换一组页面主色：由当前题号与深浅主题计算整页配色变量
   const palette = quizPaletteAt(qIndex, isDark);
 
+  // 版本名优先（如 WAIS 成人版），其余测评仍显示精简/详尽档位
+  const versionLabel = quotientVariantOf(id, draft?.variantKey)?.name
+    || (draft?.tier === 'detail' ? '详尽版' : '精简版');
   return (
-    <FocusShell title={title} eyebrow={draft.tier === 'detail' ? '详尽版' : '精简版'} onClose={back} className="quiz-theme-shell" style={paletteStyle(palette) as React.CSSProperties}>
+    <FocusShell title={title} eyebrow={versionLabel} onClose={back} className="quiz-theme-shell" style={paletteStyle(palette) as React.CSSProperties}>
       <div className="quiz-page">
         <div className="quiz-progress-row">
           <span className="quiz-count"><strong>{String(qIndex + 1).padStart(2, '0')}</strong><i>/ {String(total).padStart(2, '0')}</i></span>
@@ -222,7 +233,7 @@ export default function Quiz() {
             <h1 className="quiz-question">{current.text}</h1>
 
             {current.options ? (
-              <div className="binary-options" role="group" aria-label="选择更符合的一项">
+              <div className="binary-options" role="group" aria-label="选择最符合的一项">
                 {current.options.map((opt, i) => (
                   <button
                     key={opt.value}

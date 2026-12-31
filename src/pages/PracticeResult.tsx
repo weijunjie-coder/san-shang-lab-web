@@ -48,7 +48,7 @@ function AiReviewCard({ record }: { record: PracticeRecord }) {
           <span className="ai-orb warm"><Sparkles size={20} /></span>
           <div>
             <p className="section-kicker">智能点评</p>
-            <h2>{review ? '再听听教练怎么说' : '让智能教练点评这段回答'}</h2>
+            <h2>{review ? '回答点评' : '生成点评'}</h2>
           </div>
         </div>
         {ready && <span className="ai-model-chip"><Bot size={14} /> {config.model}</span>}
@@ -58,7 +58,6 @@ function AiReviewCard({ record }: { record: PracticeRecord }) {
         <>
           <AiText text={review} />
           <div className="ai-card-foot">
-            <span>由你配置的模型生成，仅供练习参考。</span>
             {ready && (
               <button className="text-button" onClick={generate} disabled={loading}>
                 {loading ? <LoaderCircle size={14} className="spin" /> : <RotateCcw size={14} />} 重新点评
@@ -68,7 +67,6 @@ function AiReviewCard({ record }: { record: PracticeRecord }) {
         </>
       ) : (
         <div className="ai-empty">
-          <p>{ready ? '把你的回答交给模型，得到一条更具体的表达建议。' : '配置你自己的模型后，可以让智能点评这段回答。'}</p>
           {ready ? (
             <button className="btn btn-ai" onClick={generate} disabled={loading}>
               {loading ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}

@@ -35,9 +35,7 @@ export default function Trend() {
   return (
     <div className="trend-page page-enter">
       <PageIntro
-        kicker="回看变化"
         title="成长趋势"
-        description="每一次重测，都在给变化留下坐标。"
         action={<Link to={`/assess/quotient/${key}`} className="btn btn-ghost btn-sm">去测{meta.name} <ArrowRight size={16} /></Link>}
       />
 
@@ -60,7 +58,6 @@ export default function Trend() {
           <EmptyState
             icon={<BarChart3 size={36} strokeWidth={1.4} />}
             title={`还没有${meta.name}的记录`}
-            text="完成一次测评，这里就会出现第一条趋势。"
             action={<Link to={`/assess/quotient/${key}`} className="btn btn-primary">去测{meta.name} <ArrowRight size={16} /></Link>}
           />
         </div>
@@ -76,7 +73,6 @@ export default function Trend() {
             <section className="paper-card chart-card trend-chart-card">
               <header className="card-head">
                 <div><p className="section-kicker">{meta.code} · 历次总分</p><h2>{meta.name}的变化</h2></div>
-                {records.length === 1 && <span className="tiny-chip">再测一次就能看到变化</span>}
               </header>
               <LineChart data={points} color="#287e5d" height={280} />
             </section>

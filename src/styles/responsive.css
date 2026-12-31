@@ -74,6 +74,7 @@
   .result-two-col > .paper-card { margin-bottom: 19px; }
   .result-three-grid, .paper-highlights-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .feedback-two-col { grid-template-columns: 1fr; }
   .me-grid { grid-template-columns: 1fr; }
   .builder-summary { max-width: 400px; margin: 0 auto; }
@@ -246,9 +247,8 @@
   .profile-stat { padding: 10px 6px 9px; border-radius: 13px; }
   .profile-stat strong { font-size: 1.38rem; }
   .profile-stat span { font-size: 0.64rem; }
-  .quotient-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .quotient-tile { padding: 10px 12px; }
-  .quotient-tile:last-child:nth-child(odd) { grid-column: 1 / 3; }
+  .quotient-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 9px; }
+  .quotient-tile { padding: 17px 11px 10px; min-height: 128px; }
   .setting-row { flex-wrap: wrap; }
   .me-grid { gap: 17px; }
   .me-footer { flex-wrap: wrap; }
@@ -385,4 +385,15 @@
 @media (max-width: 380px) {
   .scrap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .scrap-board { max-height: 390px; }
+}
+
+/* 测评介绍 · 专业测评方法面板：窄屏改为两列/单列，避免区间卡片挤压 */
+@media (max-width: 800px) {
+  .pro-band-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pro-tools-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .pro-method-head { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .pro-band { padding: 8px 9px; }
+  .pro-band p { font-size: 0.61rem; }
 }

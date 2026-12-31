@@ -151,7 +151,7 @@
 }
 .scrap-empty-note strong { display: block; font-family: var(--font-serif); font-size: 1.06rem; }
 .scrap-empty-note p { margin: 8px 0 15px; color: var(--ink-3); font-size: 0.78rem; line-height: 1.65; }
-.atlas-foot { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px dashed var(--line); padding-top: 15px; margin-top: 4px; }
+.atlas-foot { position: relative; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px dashed var(--line); padding-top: 15px; margin-top: 4px; }
 .atlas-note { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-3); font-size: 0.76rem; }
 
 .training-recommend-card {
@@ -227,8 +227,14 @@
 .daily-feedback p { margin: 0; }
 .done-check { width: 21px; height: 21px; border-radius: 50%; display: inline-grid; place-items: center; flex-shrink: 0; background: var(--brand); color: #fff; margin-top: 1px; }
 
-.dash-lower-grid { display: grid; grid-template-columns: 1fr 1fr 1.05fr; gap: 22px; margin-bottom: 22px; align-items: stretch; }
+.dash-lower-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-bottom: 22px; align-items: stretch; }
 .dash-lower-grid > .paper-card { margin-bottom: 0; }
+.dash-lower-grid .training-recommend-card { padding: 24px 20px 18px; }
+.dash-lower-grid .training-head h2 { font-size: 1.12rem; }
+.dash-lower-grid .recommend-body { margin-top: 14px; padding: 13px 13px 12px; }
+.dash-lower-grid .recommend-body h3 { font-size: 0.98rem; }
+.dash-lower-grid .activity-card,
+.dash-lower-grid .recent-card { padding: 22px 20px 18px; }
 /* 练习日历：把水彩绿叶纸纹作为底图，叠加主题色蒙版保证日期文字清晰 */
 .activity-card {
   overflow: hidden;
@@ -277,7 +283,7 @@ html[data-theme="dark"] .activity-card {
 .recent-empty p { margin: 0; }
 .empty-illustration { width: 68px; height: 68px; border-radius: 22px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
 
-.quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
 .quick-card { display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 68px; padding: 15px 20px; border-radius: 20px; border: 1px solid var(--line); background: var(--quick-bg); transition: transform 0.18s ease, box-shadow 0.18s ease; }
 .quick-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
 .quick-card.tone-sage { --quick-bg: color-mix(in srgb, var(--brand) 11%, var(--card)); --quick-color: var(--brand-deep); }
@@ -290,9 +296,9 @@ html[data-theme="dark"] .activity-card {
 .quick-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: 0.73rem; margin-top: 2px; }
 .quick-arrow { flex-shrink: 0; color: var(--ink-3); }
 
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .dash-lower-grid { grid-template-columns: 1fr 1fr; }
-  .dash-lower-grid > .daily-card { grid-column: 1 / -1; }
+  .dash-lower-grid > .training-recommend-card { grid-column: 1 / -1; }
 }
 
 /* ═════════════════════════════
@@ -414,6 +420,35 @@ html[data-theme="dark"] .activity-card {
 .local-set-note { margin-top: 7px; }
 .dim-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
 .dim-chips span { padding: 4px 11px; border-radius: 999px; color: color-mix(in srgb, var(--sec) 56%, var(--ink)); background: color-mix(in srgb, var(--sec) 9%, var(--card)); font-size: 0.76rem; font-weight: 500; }
+/* 测评介绍 · 专业测评方法面板 */
+.pro-method { margin-top: 20px; padding-top: 18px; border-top: 1px dashed var(--line-strong); }
+.pro-method-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.pro-method-head .section-kicker { margin: 0; color: color-mix(in srgb, var(--sec) 60%, var(--ink)); }
+.pro-method-badge { padding: 2px 8px; border: 1px dashed color-mix(in srgb, var(--sec) 35%, var(--line-strong)); border-radius: 999px; background: color-mix(in srgb, var(--sec) 7%, var(--card)); color: color-mix(in srgb, var(--sec) 56%, var(--ink)); font-size: 0.62rem; font-weight: 600; }
+.pro-tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.pro-tool-card { padding: 12px 13px; border: 1px solid color-mix(in srgb, var(--sec) 18%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--sec) 5%, var(--card)); }
+.pro-tool-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pro-tool-abbr { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--sec) 14%, var(--card)); color: color-mix(in srgb, var(--sec) 62%, var(--ink)); font-family: var(--font-serif); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.04em; }
+.pro-tool-top strong { font-size: 0.79rem; line-height: 1.45; }
+.pro-tool-audience { display: inline-block; margin-top: 4px; color: var(--ink-3); font-size: 0.64rem; }
+.pro-tool-card p { margin: 5px 0 0; color: var(--ink-2); font-size: 0.72rem; line-height: 1.62; }
+.pro-method-notes { display: grid; gap: 9px; margin-top: 11px; }
+.pro-note-row { padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--bg) 55%, var(--card)); }
+.pro-note-row > span { display: inline-flex; align-items: center; gap: 5px; color: color-mix(in srgb, var(--sec) 55%, var(--ink)); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.05em; }
+.pro-note-row p { margin: 5px 0 0; color: var(--ink-2); font-size: 0.79rem; line-height: 1.76; }
+.pro-bands { margin-top: 12px; padding: 14px; border: 1px solid color-mix(in srgb, var(--sec) 24%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--sec) 4%, var(--card)); }
+.pro-bands-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 10px; }
+.pro-bands-head span { color: color-mix(in srgb, var(--sec) 58%, var(--ink)); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; }
+.pro-bands-head strong { color: var(--ink-3); font-size: 0.68rem; font-weight: 500; }
+.pro-band-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pro-band { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border: 1px dashed var(--line-strong); border-radius: 9px; background: color-mix(in srgb, var(--card) 80%, var(--bg)); }
+.pro-band.is-average { border-style: solid; border-color: color-mix(in srgb, var(--sec) 48%, var(--line-strong)); background: color-mix(in srgb, var(--sec) 10%, var(--card)); }
+.pro-band-range { color: var(--ink); font-family: var(--font-serif); font-size: 0.85rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.pro-band strong { color: color-mix(in srgb, var(--sec) 58%, var(--ink)); font-size: 0.68rem; }
+.pro-band p { margin: 2px 0 0; color: var(--ink-3); font-size: 0.64rem; line-height: 1.5; }
+.pro-bands-note { margin: 10px 0 0; color: var(--ink-3); font-size: 0.68rem; line-height: 1.65; }
+.pro-method-disclaimer { display: flex; align-items: flex-start; gap: 6px; margin: 11px 0 0; padding: 9px 11px; border-radius: 9px; background: color-mix(in srgb, #c9694c 8%, var(--card)); color: color-mix(in srgb, #a64b34 60%, var(--ink)); font-size: 0.72rem; line-height: 1.65; }
+.pro-method-disclaimer svg { flex-shrink: 0; margin-top: 2px; }
 .last-result-card { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 18px; padding: 19px 22px; transition: transform 0.18s ease; }
 .last-result-card:hover { transform: translateY(-2px); }
 .last-result-card strong { display: block; font-family: var(--font-serif); font-size: 1.75rem; line-height: 1.2; }
@@ -431,6 +466,18 @@ html[data-theme="dark"] .activity-card {
 .tier-toggle button.is-active { background: var(--card); box-shadow: 0 3px 10px rgba(52, 82, 60, 0.08); }
 .tier-toggle button.is-active span { color: color-mix(in srgb, var(--sec) 56%, var(--ink)); }
 .tier-toggle button.is-active strong { color: var(--ink); }
+/* 专业测评版本选择（WAIS/WISC、EIS/MSCEIT） */
+.variant-picker { margin-bottom: 13px; }
+.variant-picker-title { display: flex; align-items: center; gap: 5px; margin: 0 0 8px; color: color-mix(in srgb, var(--sec) 56%, var(--ink)); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; }
+.variant-list { display: grid; gap: 8px; }
+.variant-card { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg); text-align: left; cursor: pointer; font: inherit; transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease; }
+.variant-card:hover { border-color: var(--line-strong); }
+.variant-card.is-active { border-color: color-mix(in srgb, var(--sec) 52%, var(--line)); background: color-mix(in srgb, var(--sec) 9%, var(--card)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--sec) 10%, transparent); }
+.variant-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.variant-card-head strong { color: var(--ink); font-size: 0.86rem; font-weight: 600; }
+.variant-card-head em { flex-shrink: 0; color: var(--ink-3); font-size: 0.65rem; font-style: normal; }
+.variant-card-tool { color: color-mix(in srgb, var(--sec) 58%, var(--ink)); font-size: 0.68rem; line-height: 1.5; }
+.variant-card-desc { color: var(--ink-2); font-size: 0.68rem; line-height: 1.62; }
 .action-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; color: var(--ink-3); font-size: 0.73rem; }
 .action-meta span { display: inline-flex; align-items: center; gap: 4px; }
 .action-meta .saved-hint { color: var(--brand); font-weight: 500; }

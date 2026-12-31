@@ -68,14 +68,15 @@ try {
   await assertNoAxeViolations('已配置模型页');
   console.log('✓ 模型配置、密钥掩码与真实连接测试（经同源代理）');
 
-  // 2. 完成智商测评，生成 AI 解读
+  // 2. 完成智商测评（本地 32 题四选一），生成 AI 解读
   await go('/assess/quotient/iq');
   await page.getByRole('button', { name: /本地题库/ }).click();
   await page.waitForURL('**/quiz/quotient/iq');
-  await page.locator('.likert-option').first().waitFor({ state: 'visible' });
-  for (let i = 0; i < 12; i += 1) {
-    await page.locator('.likert-option').last().click();
-    if (i < 11) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
+  await page.locator('.binary-option').first().waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.binary-option').count(), 4, '韦氏成人版应为四选一客观题');
+  for (let i = 0; i < 32; i += 1) {
+    await page.locator('.binary-option').first().click();
+    if (i < 31) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
     else await page.getByRole('button', { name: /提交并查看结果/ }).click();
   }
   await page.waitForURL('**/result/**');
@@ -89,26 +90,38 @@ try {
   await assertNoAxeViolations('AI 解读结果页');
   console.log('✓ 测评结果 AI 解读生成、保存与重进回显');
 
-  // 3. AI 现场出新题（智商，12 题）
-  await go('/assess/quotient/eq');
+  // 3. AI 按韦氏成人版方法现场出 32 道四选一题，并按 WAIS 版本规则评分解读
+  await go('/assess/quotient/iq');
+  assert.equal(await page.locator('.variant-card-desc').count(), 0, '版本卡片不应再展示长篇讲解');
+  assert.match(await page.locator('.variant-picker').innerText(), /韦氏智力测评成人版/);
+  assert.equal(await page.getByRole('button', { name: /智能新题/ }).isEnabled(), true, '智能新题按钮应可用');
   await page.getByRole('button', { name: /智能新题/ }).click();
-  await page.waitForURL('**/quiz/quotient/eq', { timeout: 15000 });
-  await page.locator('.likert-option').first().waitFor({ state: 'visible' });
+  await page.waitForURL('**/quiz/quotient/iq', { timeout: 30000 });
+  await page.locator('.binary-option').first().waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.binary-option').count(), 4, 'AI 生成的韦氏题应为四选一');
   const aiDraft = await page.evaluate(() => {
     const all = JSON.parse(localStorage.getItem('zihua-web-drafts-v1') || '{}');
-    return all['quotient:eq'];
+    return all['quotient:iq:v2'];
   });
-  assert.equal(aiDraft.questions.length, 12);
+  assert.equal(aiDraft.questions.length, 32, 'AI 应生成 32 道题');
+  assert.equal(aiDraft.variantKey, 'wais', 'AI 草稿应保留 WAIS 版本');
   assert.ok(aiDraft.questions.every((q) => q.id.startsWith('ai_')));
-  for (let i = 0; i < 12; i += 1) {
-    await page.locator('.likert-option').nth(2).click();
-    if (i < 11) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
+  assert.ok(aiDraft.questions.every((q) => q.options?.length === 4 && q.correct >= 1 && q.correct <= 4));
+  for (let i = 0; i < 32; i += 1) {
+    await page.locator('.binary-option').first().click();
+    if (i < 31) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
     else await page.getByRole('button', { name: /提交并查看结果/ }).click();
   }
   await page.waitForURL('**/result/**');
-  await page.locator('.result-title-row h1').waitFor({ state: 'visible' });
-  assert.match(await page.locator('h1').first().innerText(), /情商/);
-  console.log('✓ AI 新题生成、作答与正常计分');
+  await page.locator('.result-score-line').waitFor({ state: 'visible' });
+  assert.match(await page.locator('h1').first().innerText(), /智商/);
+  assert.match(await page.locator('.result-hero .section-kicker').innerText(), /韦氏智力测评成人版/);
+  assert.match(await page.locator('.result-score-line').innerText(), /参考指数/);
+  assert.match(await page.locator('.result-score-note').innerText(), /答对 \d+ \/ 32 题/);
+  const aiIq = (await state()).records[0].result;
+  assert.equal(aiIq.variantKey, 'wais');
+  assert.ok(aiIq.overall >= 40 && aiIq.overall <= 160);
+  console.log('✓ AI 按韦氏方法生成 32 题并按对应版本评分解读');
 
   // 4. AI 点评情境训练
   await go('/train/eq');

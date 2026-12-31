@@ -38,9 +38,7 @@ export default function FortuneTool() {
         <div className="fortune-tool-head-meta"><span>{item.computedBy}</span><small>{item.en}</small></div>
       </header>
 
-      <FortuneToolBody id={id} item={item} />
-
-      <p className="disclaimer-line">{item.boundary}</p>
+      <FortuneToolBody key={id} id={id} item={item} />
     </div>
   );
 }

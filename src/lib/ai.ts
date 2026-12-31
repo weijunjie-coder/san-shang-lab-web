@@ -4,6 +4,7 @@ import type {
   AssessmentMeta,
   AssessmentRecord,
   PracticeRecord,
+  ProVariant,
   Question,
   QuestionKind,
   QuotientMeta,
@@ -12,9 +13,13 @@ import type {
 
 export type ChatRole = 'system' | 'user' | 'assistant';
 
+export type ChatContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } };
+
 export interface ChatMessage {
   role: ChatRole;
-  content: string;
+  content: string | ChatContentPart[];
 }
 
 export class AiError extends Error {
@@ -214,7 +219,10 @@ export function buildAssessmentBrief(record: AssessmentRecord): string {
   lines.push(`作答档位：${record.tier === 'detail' ? '详尽版' : '精简版'}`);
 
   if (result.mode === 'quotient') {
-    lines.push(`综合得分：${result.overall}/100，落在「${result.level.label}」`);
+    const methodName = result.variantName ? `（${result.variantName}${result.toolName ? ` · ${result.toolName}` : ''}）` : '';
+    const scoreText = result.scoreMax ? `${result.overall}/${result.scoreMax}` : `${result.overall}（标准分）`;
+    lines.push(`综合得分${methodName}：${scoreText}，落在「${result.level.label}」`);
+    if (result.scoreNote) lines.push(`计分说明：${result.scoreNote}`);
     result.subs.forEach((sub) => lines.push(`- ${sub.name}：${sub.percent}/100（${sub.level.label}）`));
     lines.push(`相对最弱的子维度：${result.weakestName}`);
   } else if (result.mode === 'trait') {
@@ -334,19 +342,70 @@ function buildQuestionPrompt(
   kind: QuestionKind,
   meta: QuotientMeta | AssessmentMeta,
   count: number,
-  groups: string[]
+  groups: string[],
+  variant?: ProVariant
 ): { system: string; user: string; isMbti: boolean } {
   const isMbti = kind === 'assess' && (meta as AssessmentMeta).mode === 'mbti';
+  // 所有测评都统一用同一位专业出题助手，题目要贴合当前测评方法
   const system =
-    '你是一位中文自评量表出题助手。只输出严格合法的 JSON 数组，不要输出代码块、解释或任何额外文字。题目要具体、清楚、没有诱导性，同一份题不要重复。';
+    '你是一位中文专业测评出题助手，熟悉心理测量、认知能力与综合素养测评的命题原则。只输出严格合法的 JSON 数组，不要输出代码块、解释或任何额外文字。题目要具体、清楚、没有诱导性，同一份题不要重复。';
   const lines = ['【出题任务】', `测评名称：${meta.name}`, `题量：${count}`];
   let groupText = '';
 
   if (kind === 'quotient') {
     const qmeta = meta as QuotientMeta;
+    // 选中的专业版本决定题型：choice 生成四选一客观题，likert 生成五级自评陈述
+    const isChoice = variant?.questionType === 'choice';
     const names = groups.map((key) => qmeta.subs.find((s) => s.key === key)?.name || key);
-    groupText = `题目按以下子维度循环排列，第 1 题属于「${names[0]}」，第 2 题属于「${names[1]}」，依次循环。\n子维度循环：${names.join(' → ')}`;
-    lines.push('题型：五级自评陈述。JSON 的每个元素格式必须是 {"text":"第一人称自我描述陈述"}。题干用“我”开头，只描述一个具体行为或想法，避免双重否定和“总是/从不”这类极端措辞。');
+    const toolNames = (qmeta.method?.tools || [])
+      .map((tool) => (tool.abbr ? `${tool.abbr}（${tool.name}）` : tool.name))
+      .join('、');
+    const methodParts: string[] = [];
+    if (variant?.tool) methodParts.push(`当前版本工具：${variant.tool}`);
+    if (variant?.audience) methodParts.push(`适用人群：${variant.audience}`);
+    if (toolNames) methodParts.push(`常用工具：${toolNames}`);
+    if (qmeta.method?.intro) methodParts.push(`方法介绍：${qmeta.method.intro}`);
+    if (variant?.description) methodParts.push(`版本结构：${variant.description}`);
+    if (qmeta.method?.scoreNote) methodParts.push(`分数说明：${qmeta.method.scoreNote}`);
+    lines.push(`测评方法：${methodParts.join('；')}`);
+
+    // 按商值/版本给出具体命题蓝本，让智能题目与评分维度一一对应
+    let blueprint = '';
+    if (qmeta.key === 'iq') {
+      blueprint = variant?.key === 'wisc'
+        ? '命题蓝本：参照韦氏儿童智力量表 WISC-V 的四个公开指数结构（言语理解、视觉空间/流体推理、工作记忆、加工速度）自行编写儿童向四选一题。语言要符合 6–16 岁儿童的理解水平；verbal 考词汇、类比、常识理解；reasoning 考图形/矩阵/数列规律与空间关系；memory 考短时记忆、数字或字母序列、简单心算；speed 考快速比较、符号查找与找异同。'
+        : '命题蓝本：参照韦氏成人智力量表 WAIS-IV 的四个公开指数结构（言语理解、知觉推理、工作记忆、加工速度）自行编写成人四选一题。verbal 考词义、类比与常识理解；reasoning 考图形/矩阵/数列规律与空间关系；memory 考短时记忆、数字或字母转换与心算；speed 考快速比较、符号匹配与找异同。';
+    } else if (variant?.key === 'msceit') {
+      blueprint = '命题蓝本：参照 MSCEIT 能力测验的四维结构（情绪觉察、情绪调节、共情理解、关系处理）编写具体情境四选一题，每题只有一个最专业、最可能有效的做法：awareness 考识别情绪线索；regulate 考压力下的情绪调节策略；empathy 考理解他人感受与视角；relation 考冲突沟通与关系修复。';
+    } else if (variant?.key === 'test') {
+      blueprint = '命题蓝本：参照中国公民财经素养测验的知识与风险框架（风险认知、收支预算、消费决策、财富增值）编写基础财经四选一题，覆盖复利、通胀、分散投资、借贷成本、保险与防骗等；涉及计算的题目必须验算，确保只有一个正确数值。';
+    } else if (variant?.key === 'eis') {
+      blueprint = '命题蓝本：参照 Schutte 情绪智力量表 EIS 的四维结构（情绪觉察、情绪调节、共情理解、关系处理）编写五级自评陈述，覆盖日常情绪识别、冲动调节、理解他人与关系维护。';
+    } else if (qmeta.key === 'aq') {
+      blueprint = '命题蓝本：参照 ARP 逆境反应量表 CORE 四维度（控制感 Control、担当归因 Ownership、影响范围 Reach、持续时长 Endurance）编写五级自评陈述，覆盖面对挫折时的掌控感、责任归因、是否把影响扩大到其他领域、以及低落持续多久。';
+    } else if (qmeta.key === 'fq') {
+      blueprint = '命题蓝本：围绕收支规划、消费决策、风险认知、财富增值四个维度编写五级自评陈述，描述日常记账、预算、消费与储蓄习惯。';
+    } else {
+      blueprint = `命题蓝本：依据上面列出的常用学术工具与维度结构（${names.map((name, i) => `${groups[i] || ''}=${name}`).join('、')}）自行编写五级自评陈述。`;
+    }
+    lines.push(blueprint);
+    lines.push('注意：题目为自行编写的非官方练习/自评材料，不要照抄任何受版权保护的官方原题，也不要把结果宣称为官方常模诊断。');
+
+    groupText = `题目按以下子维度循环排列，第 1 题属于「${names[0]}」，第 2 题属于「${names[1]}」，依次循环。\n子维度循环：${names.join(' → ')}\n维度 key 对照：${qmeta.subs.map((s) => `${s.key}=${s.name}`).join('，')}`;
+
+    if (isChoice) {
+      lines.push(
+        '题型：四选一专业客观题（单选题），每题只有一个明确正确或最佳答案。',
+        'JSON 的每个元素格式必须是 {"sub":"维度key","text":"题干","options":["选项A","选项B","选项C","选项D"],"answer":1}；answer 为正确选项序号 1–4。',
+        '命题要求：题干具体、清晰、无歧义，难度由易到难分布；四个选项长度相近且互不重叠，不要出现“以上都对/以上都不对”这类送分或歧义选项；正确答案在 A/B/C/D 中尽量均匀分布，不要形成固定规律；不要暗示答案。'
+      );
+    } else {
+      lines.push(
+        '题型：五级自评陈述（1=很不符合，2=不太符合，3=一般，4=比较符合，5=非常符合）。',
+        'JSON 的每个元素格式必须是 {"sub":"维度key","text":"第一人称自我描述陈述","reverse":false}。题干用“我”开头，只描述一个具体行为或想法，避免双重否定和“总是/从不”这类极端措辞。',
+        '其中约四分之一题目为反向计分陈述（语义与所在维度相反，reverse 设为 true），其余为正向计分陈述（reverse 设为 false），正向与反向题尽量交替分布。'
+      );
+    }
   } else if (isMbti) {
     const ameta = meta as AssessmentMeta;
     const axes = ameta.intro.axes || [];
@@ -372,19 +431,30 @@ function buildQuestionPrompt(
   return { system, user: lines.join('\n'), isMbti };
 }
 
+export interface GenerateAiQuestionsOptions {
+  /** 商值专业版本 key，例如 wais、wisc、msceit */
+  variantKey?: string;
+  /** 实际希望生成的题量，默认取该测评当前档位的计划题量 */
+  count?: number;
+}
+
 export async function generateAiQuestions(
   kind: QuestionKind,
   id: string,
   tier: Tier,
-  config: ModelConfig
+  config: ModelConfig,
+  options: GenerateAiQuestionsOptions = {}
 ): Promise<Question[]> {
   const quotientMeta = kind === 'quotient' ? getQuotient(id) : undefined;
   const assessmentMeta = kind === 'assess' ? getAssessment(id) : undefined;
   const meta = quotientMeta || assessmentMeta;
   if (!meta) throw new AiError('没有找到这项测评', 'NOT_FOUND');
 
-  const count = (kind === 'quotient' ? planCount('quotient', id) : planCount('assess', id))[tier];
-  if (count > 24) throw new AiError('智能出题目前支持 24 题以内的档位，请切换为精简档。', 'TOO_MANY_QUESTIONS');
+  // 智能出题支持到 60 题（如 MBTI/霍兰德详尽档），按 16 题一批分批生成
+  const variant = quotientMeta?.variants?.find((v) => v.key === options.variantKey);
+  const count = options.count ?? (kind === 'quotient' ? planCount('quotient', id) : planCount('assess', id))[tier];
+  if (count > 64) throw new AiError('智能出题目前支持 64 题以内的档位。', 'TOO_MANY_QUESTIONS');
+  if (count < 1) throw new AiError('题量配置不正确。', 'BAD_COUNT');
 
   let groups: string[];
   if (kind === 'quotient') {
@@ -400,54 +470,92 @@ export async function generateAiQuestions(
     }
   }
 
-  const prompt = buildQuestionPrompt(kind, meta, count, groups);
-  const response = await requestChat(
-    config,
-    [
-      { role: 'system', content: prompt.system },
-      { role: 'user', content: prompt.user },
-    ],
-    { temperature: 0.72, maxTokens: Math.min(6500, 700 + count * 230) }
-  );
-  const items = parseJsonArray(response.content);
-  if (items.length < count) {
-    throw new AiError(`智能服务只返回了 ${items.length} 道题（需要 ${count} 道），请再试一次。`, 'AI_TOO_FEW');
-  }
-
+  const isChoice = kind === 'quotient' && variant?.questionType === 'choice';
+  // 32 题拆成两批生成，降低单次输出过长导致 JSON 截断或漏题的风险
+  const chunkSize = count > 16 ? 16 : count;
   const stamp = Date.now();
   const questions: Question[] = [];
-  for (let i = 0; i < count; i += 1) {
-    const item = items[i];
-    const obj = typeof item === 'string' ? { text: item } : (item as Record<string, unknown>);
-    const text = String(obj?.text || '').trim();
-    if (text.length < 6) throw new AiError('智能服务返回的题目内容不完整，请再试一次。', 'AI_BAD_ITEM');
-    const qid = `ai_${stamp}_${i + 1}`;
 
-    if (kind === 'quotient') {
-      questions.push({ id: qid, sub: groups[i], text, reverse: false });
-    } else {
-      const ameta = meta as AssessmentMeta;
-      if (ameta.mode === 'mbti') {
-        const leftText = String(obj.left || '').trim();
-        const rightText = String(obj.right || '').trim();
-        if (leftText.length < 2 || rightText.length < 2) {
-          throw new AiError('智能服务返回的二选一选项不完整，请再试一次。', 'AI_BAD_OPTION');
+  for (let offset = 0; offset < count; offset += chunkSize) {
+    const chunkCount = Math.min(chunkSize, count - offset);
+    const chunkGroups = groups.slice(offset, offset + chunkCount);
+    const prompt = buildQuestionPrompt(kind, meta, chunkCount, chunkGroups, variant);
+    const response = await requestChat(
+      config,
+      [
+        { role: 'system', content: prompt.system },
+        { role: 'user', content: prompt.user },
+      ],
+      { temperature: 0.72, maxTokens: Math.min(10000, 1400 + chunkCount * 280) }
+    );
+    const items = parseJsonArray(response.content);
+    if (items.length < chunkCount) {
+      throw new AiError(`智能服务只返回了 ${items.length} 道题（需要 ${chunkCount} 道），请再试一次。`, 'AI_TOO_FEW');
+    }
+
+    for (let i = 0; i < chunkCount; i += 1) {
+      const item = items[i];
+      const obj = typeof item === 'string' ? { text: item } : (item as Record<string, unknown>);
+      const text = String(obj?.text || '').trim();
+      if (text.length < 6) throw new AiError('智能服务返回的题目内容不完整，请再试一次。', 'AI_BAD_ITEM');
+      const qid = `ai_${stamp}_${offset + i + 1}`;
+
+      if (kind === 'quotient') {
+        const sub = chunkGroups[i];
+        if (isChoice) {
+          // 四选一专业客观题：要求恰好 4 个非空不重复选项，并带 1–4 的正确选项序号
+          const rawOptions = Array.isArray(obj.options) ? obj.options : [];
+          const labels = rawOptions.map((opt) => {
+            if (typeof opt === 'string') return opt.trim();
+            if (opt && typeof opt === 'object') {
+              const record = opt as { label?: unknown; text?: unknown };
+              return String(record.label ?? record.text ?? '').trim();
+            }
+            return '';
+          });
+          if (labels.length !== 4 || labels.some((label) => label.length < 1) || new Set(labels).size !== 4) {
+            throw new AiError('智能服务返回的选项不完整（需要 4 个互不相同的选项），请再试一次。', 'AI_BAD_OPTION');
+          }
+          const answer = Number(obj.answer ?? obj.correct);
+          if (!Number.isInteger(answer) || answer < 1 || answer > 4) {
+            throw new AiError('智能服务返回的正确答案序号不合法（需要 1–4），请再试一次。', 'AI_BAD_ANSWER');
+          }
+          questions.push({
+            id: qid,
+            sub,
+            text,
+            options: labels.map((label, idx) => ({ label, value: String(idx + 1) })),
+            correct: answer,
+          });
+        } else {
+          // 五级自评题：允许约四分之一反向计分，计分时由 scoreOf 自动翻转
+          const reverse = obj.reverse === true || obj.reverse === 'true';
+          questions.push({ id: qid, sub, text, reverse });
         }
-        const axis = ameta.intro.axes.find((a) => a.axis === groups[i]);
-        if (!axis) throw new AiError('智能出题的偏好轴不完整。', 'AI_BAD_AXIS');
-        questions.push({
-          id: qid,
-          axis: axis.axis,
-          text,
-          options: [
-            { label: leftText, value: axis.left },
-            { label: rightText, value: axis.right },
-          ],
-        });
-      } else if (ameta.mode === 'trait') {
-        questions.push({ id: qid, trait: groups[i], text, reverse: false });
       } else {
-        questions.push({ id: qid, text, reverse: false });
+        const ameta = meta as AssessmentMeta;
+        if (ameta.mode === 'mbti') {
+          const leftText = String(obj.left || '').trim();
+          const rightText = String(obj.right || '').trim();
+          if (leftText.length < 2 || rightText.length < 2) {
+            throw new AiError('智能服务返回的二选一选项不完整，请再试一次。', 'AI_BAD_OPTION');
+          }
+          const axis = ameta.intro.axes.find((a) => a.axis === chunkGroups[i]);
+          if (!axis) throw new AiError('智能出题的偏好轴不完整。', 'AI_BAD_AXIS');
+          questions.push({
+            id: qid,
+            axis: axis.axis,
+            text,
+            options: [
+              { label: leftText, value: axis.left },
+              { label: rightText, value: axis.right },
+            ],
+          });
+        } else if (ameta.mode === 'trait') {
+          questions.push({ id: qid, trait: chunkGroups[i], text, reverse: false });
+        } else {
+          questions.push({ id: qid, text, reverse: false });
+        }
       }
     }
   }

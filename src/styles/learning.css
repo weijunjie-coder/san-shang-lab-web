@@ -163,7 +163,27 @@
 /* ═════════════════════════════
    Training item / scenes
    ═════════════════════════════ */
-.train-item-hero { position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; margin-bottom: 29px; padding: 28px 32px; border: 1px solid var(--line); border-radius: 28px; background: linear-gradient(119deg, color-mix(in srgb, var(--sec) 13%, var(--card)), var(--card) 67%); }
+/* 训练详情页头图：与测评详情页同一张手账背景图，左侧渐隐蒙版保证标题可读，右侧露出该主题的拼贴 */
+.train-item-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+  margin-bottom: 29px;
+  padding: 28px 32px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background-color: var(--card);
+  background-image:
+    linear-gradient(90deg, color-mix(in srgb, var(--card) 92%, transparent) 0%, color-mix(in srgb, var(--card) 74%, transparent) 34%, color-mix(in srgb, var(--card) 26%, transparent) 64%, color-mix(in srgb, var(--card) 6%, transparent) 100%),
+    var(--hero-bg, url('/assets/hero/iq.webp')),
+    linear-gradient(119deg, color-mix(in srgb, var(--sec) 13%, var(--card)), var(--card) 67%);
+  background-position: 0 0, right center, 0 0;
+  background-size: auto, cover, auto;
+  background-repeat: no-repeat;
+}
 .train-hero-copy { position: relative; z-index: 1; max-width: 650px; min-width: 0; }
 .train-item-title-row { display: flex; align-items: center; gap: 15px; }
 .train-hero-emoji { width: 64px; height: 64px; flex-shrink: 0; padding: 11px; border-radius: 20px; display: grid; place-items: center; background: var(--card); color: color-mix(in srgb, var(--sec) 66%, var(--ink)); box-shadow: 0 9px 19px rgba(48, 80, 59, 0.1); }

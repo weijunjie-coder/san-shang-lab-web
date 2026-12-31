@@ -341,6 +341,50 @@ await page.locator('.modal-card').waitFor({ state: 'visible' });
 await page.locator('.modal-head .icon-button').click();
 console.log('✓ 16 型人格图鉴（四组分区）');
 
+// 性格与职业板块：大五人格 / DISC / 霍兰德都能从详情页进入对应图鉴，支持分区筛选与点卡片看详情
+for (const [testId, title, groupCount, cardCount] of [
+  ['bigfive', '大五人格图鉴', 5, 10],
+  ['disc', 'DISC 行为风格图鉴', 2, 4],
+  ['holland', '霍兰德职业兴趣图鉴', 3, 6],
+]) {
+  await go(`/assess/assess/${testId}`);
+  const entry = page.locator('.types-entry');
+  assert.equal(await entry.count(), 1, `${testId} 详情页应有图鉴入口卡片`);
+  assert.equal(await entry.getAttribute('href'), `/atlas/${testId}`, `${testId} 图鉴入口应指向对应图鉴`);
+  await entry.click();
+  await page.waitForURL(`**/atlas/${testId}`);
+  assert.equal(await page.locator('.types-heading h1').innerText(), title);
+  assert.equal(await page.locator('.atlas-group').count(), groupCount, `${testId} 图鉴分区数量`);
+  assert.equal(await page.locator('.atlas-card').count(), cardCount, `${testId} 图鉴卡片数量`);
+  await page.locator('.type-filter button').nth(1).click();
+  assert.equal(await page.locator('.atlas-group').count(), 1, `${testId} 图鉴筛选后只显示对应分区`);
+  await page.locator('.atlas-card').first().click();
+  await page.locator('.modal-card').waitFor({ state: 'visible' });
+  assert.ok((await page.locator('.atlas-detail .type-detail-desc').innerText()).length > 20, `${testId} 图鉴卡片应能打开详情弹窗`);
+  await page.locator('.modal-head .icon-button').click();
+}
+console.log('✓ 性格与职业三套图鉴（大五人格 / DISC / 霍兰德）');
+
+// 情商 / 财商详情页：版本卡不再带「简化 / 模拟 / 非官方」等括号说明；情商三张方法卡单行铺满且标题不折行
+await go('/assess/quotient/eq');
+const eqVariants = await page.locator('.variant-list').innerText();
+assert.equal(/（[^）]*(?:简化|模拟|非官方)[^）]*）/.test(eqVariants), false, '情商版本卡不应再出现简化/模拟/非官方括号标签');
+const eqTools = await page.locator('.pro-tool-top strong').evaluateAll((els) => els.map((el) => ({ whiteSpace: getComputedStyle(el).whiteSpace, height: Math.round(el.getBoundingClientRect().height) })));
+assert.equal(eqTools.length, 3, '情商应有三个专业测评方法');
+assert.ok(eqTools.every((t) => t.whiteSpace === 'nowrap' && t.height < 30), '专业测评方法名称应保持单行不折行');
+await go('/assess/quotient/fq');
+const fqVariants = await page.locator('.variant-list').innerText();
+assert.equal(/（[^）]*(?:简化|模拟|非官方)[^）]*）/.test(fqVariants), false, '财商版本卡不应再出现简化/模拟/非官方括号标签');
+console.log('✓ 情商 / 财商版本标签清理与方法卡单行布局');
+
+// 训练详情页头图复用对应测评详情页的手账背景图
+await go('/train/iq');
+const trainHeroBg = await page.locator('.train-item-hero').evaluate((el) => getComputedStyle(el).getPropertyValue('--hero-bg'));
+assert.match(trainHeroBg, /\/assets\/hero\/iq\.webp/, '智商训练详情页应复用智商测评头图背景');
+const trainHeroImage = await page.locator('.train-item-hero').evaluate((el) => getComputedStyle(el).backgroundImage);
+assert.match(trainHeroImage, /\/assets\/hero\/iq\.webp/, '训练头图背景应实际渲染测评头图');
+console.log('✓ 训练详情页复用测评头图背景');
+
 // 分数趋势页：覆盖十商标准分/满分刻度与百分制量表
 await go('/trend?key=iq');
 assert.equal(await page.locator('.trend-chart-card').count(), 1);
@@ -433,7 +477,7 @@ console.log('✓ 看板趋势入口跳转与趋势页多测评切换');
 // 移动端路由 + 无横向溢出
 const mobile = await context.newPage();
 await mobile.setViewportSize({ width: 390, height: 844 });
-for (const route of ['/', '/assess', '/assess/quotient/iq', '/train', '/train/eq', '/records', '/model', '/me', '/trend', '/daily', '/types', '/builder']) {
+for (const route of ['/', '/assess', '/assess/quotient/iq', '/assess/quotient/eq', '/assess/assess/bigfive', '/atlas/bigfive', '/atlas/disc', '/atlas/holland', '/train', '/train/eq', '/train/iq', '/records', '/model', '/me', '/trend', '/daily', '/types', '/builder']) {
   await mobile.goto(base + route, { waitUntil: 'networkidle' });
   const width = await mobile.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   assert.ok(width.sw <= width.cw + 1, `${route} 在 390px 出现横向溢出: ${JSON.stringify(width)}`);

@@ -556,3 +556,146 @@ html[data-theme="dark"] .data-actions button.danger { color: #e4978e; }
   .mbti-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .mbti-result-img { width: 112px; height: 150px; }
 }
+
+/* ═════════════════════════════
+   性格与职业图鉴（大五人格 / DISC / 霍兰德）
+   沿用 MBTI 图鉴的分区底色、筛选按钮与弹窗版式，卡片用「大徽章 + 图标」的封面代替插画
+   ═════════════════════════════ */
+/* 分区底部留出和 MBTI 卡片区一致的呼吸空间 */
+.career-atlas-page .atlas-group { padding-bottom: 20px; }
+/* 每个分区固定两张卡并排：大五的两端、DISC 同节奏的两种风格、霍兰德的同类兴趣可以左右对照 */
+.career-atlas-page .atlas-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+/* 图鉴卡片：横向组合，左边是带图标和字母徽章的色纸封面，右边是名称、小标签与一句特征 */
+.career-atlas-page .atlas-card {
+  --card-ink: color-mix(in srgb, var(--card-color) 60%, #14231b);
+  display: flex;
+  /* 桌面端横向排布：左侧徽章色纸 + 右侧文字；看板也有同名 .atlas-card（纵向），这里显式声明方向避免串样式 */
+  flex-direction: row;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 6px 18px rgba(47, 81, 58, 0.06);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.19s ease, box-shadow 0.19s ease;
+}
+.career-atlas-page .atlas-card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(47, 81, 58, 0.11); }
+.career-atlas-page .atlas-card:focus-visible { outline: 2px solid var(--card-color); outline-offset: 2px; }
+/* 卡片封面：浅色纸面渐变 + 点状圆环，保留手账感但不抢文字 */
+.career-atlas-page .atlas-card-figure {
+  position: relative;
+  flex: 0 0 132px;
+  min-height: 132px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 16% 16%, rgba(255, 255, 255, 0.9) 0 13%, transparent 14%),
+    radial-gradient(circle at 86% 82%, color-mix(in srgb, var(--card-color) 17%, transparent) 0 29%, transparent 30%),
+    linear-gradient(145deg, color-mix(in srgb, var(--card-color) 24%, #fffdf7), color-mix(in srgb, var(--card-color) 7%, #fffdf7));
+}
+.career-atlas-page .atlas-card-figure::after {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 1px dashed color-mix(in srgb, var(--card-color) 34%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.career-atlas-page .atlas-card-icon {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--card-ink);
+  box-shadow: 0 4px 10px rgba(47, 81, 58, 0.06);
+}
+/* 字母/单字徽章使用衬线大字，与 MBTI 卡片的视觉重心对齐 */
+.career-atlas-page .atlas-card-code {
+  position: relative;
+  z-index: 1;
+  color: var(--card-color);
+  font-family: var(--font-serif);
+  font-size: 2.55rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.career-atlas-page .atlas-card-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 15px 17px;
+}
+.career-atlas-page .atlas-card-en {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--card-color) 68%, #465c50);
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.career-atlas-page .atlas-card-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.career-atlas-page .atlas-card-row strong { color: #24352b; font-size: 1.08rem; font-weight: 700; white-space: nowrap; }
+.career-atlas-page .atlas-card-row em {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card-color) 12%, #fffdf7);
+  color: color-mix(in srgb, var(--card-color) 66%, #14231b);
+  font-size: 0.66rem;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.career-atlas-page .atlas-card-copy small { color: #5e6d63; font-size: 0.75rem; line-height: 1.55; }
+/* 详情弹窗：左侧图标色纸与 MBTI 弹窗的左侧形象位对应 */
+.career-atlas-page .atlas-detail-art,
+.atlas-detail .atlas-detail-art {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px dashed color-mix(in srgb, var(--type-color) 36%, transparent);
+  border-radius: 22px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--type-color) 25%, #fffdf7), color-mix(in srgb, var(--type-color) 8%, #fffdf7));
+  color: color-mix(in srgb, var(--type-color) 72%, #14231b);
+}
+.atlas-detail .type-detail-top { align-items: center; }
+.atlas-detail .type-detail-top h2 { font-family: var(--font-serif); font-size: 2rem; }
+.atlas-detail .type-detail-grid li svg { color: var(--type-color); }
+
+@media (max-width: 720px) {
+  /* 移动端：卡片改为竖向，封面在上文字在下，和 MBTI 图鉴卡片的竖向节奏一致 */
+  .career-atlas-page .atlas-grid { gap: 10px; }
+  .career-atlas-page .atlas-card { flex-direction: column; }
+  .career-atlas-page .atlas-card-figure { flex: none; width: 100%; min-height: 102px; }
+  .career-atlas-page .atlas-card-code { font-size: 2.05rem; }
+  .career-atlas-page .atlas-card-copy { padding: 11px 12px 12px; gap: 4px; }
+  .career-atlas-page .atlas-card-row strong { font-size: 0.96rem; }
+  .career-atlas-page .atlas-card-copy small { font-size: 0.69rem; }
+  .career-atlas-page .atlas-card-row em { padding: 1px 6px; font-size: 0.6rem; }
+}
+@media (max-width: 420px) {
+  .career-atlas-page .atlas-card-figure { min-height: 88px; }
+  .career-atlas-page .atlas-card-en { font-size: 0.54rem; }
+  .career-atlas-page .atlas-card-icon { width: 27px; height: 27px; left: 7px; top: 7px; }
+}
+/* 结果页直达图鉴的文字链接：与卡片内容留出间距 */
+.result-atlas-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; }

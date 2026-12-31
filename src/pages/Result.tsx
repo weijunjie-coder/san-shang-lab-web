@@ -29,6 +29,8 @@ import {
   mbtiTypeOf,
 } from '../lib/data';
 import { formatTime } from '../lib/helpers';
+// 性格与职业板块的图鉴配置：大五人格 / DISC / 霍兰德的结果页也可以直达对应图鉴
+import { getCareerAtlas } from '../data/career-atlas';
 import { levelColor, quotientActions } from '../lib/scoring';
 import { buildReportModel, reportFileName } from '../lib/reportModel';
 import { useApp } from '../lib/storage';
@@ -152,6 +154,8 @@ function QuotientView({ record, result }: { record: AssessmentRecord; result: Qu
 function TraitView({ record, result }: { record: AssessmentRecord; result: TraitResult }) {
   const meta = getAssessment(record.assessmentId)!;
   const section = SECTION_MAP[record.section];
+  // 如果这项测评属于性格与职业图鉴（大五人格 / DISC / 霍兰德），结果页提供直达图鉴的入口
+  const careerAtlas = getCareerAtlas(record.assessmentId);
   const top = result.traits.find((t) => t.key === result.strongest) || [...result.traits].sort((a, b) => b.percent - a.percent)[0];
 
   return (
@@ -195,6 +199,12 @@ function TraitView({ record, result }: { record: AssessmentRecord; result: Trait
                 </div>
               ))}
             </div>
+          )}
+          {careerAtlas && (
+            // 与 MBTI 结果页的「16 型图鉴」入口对齐：可以直接去看整套图鉴
+            <Link to={`/atlas/${careerAtlas.id}`} className="text-link result-atlas-link">
+              查看{careerAtlas.entryKicker} <ArrowRight size={15} />
+            </Link>
           )}
         </section>
       </div>

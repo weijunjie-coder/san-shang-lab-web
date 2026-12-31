@@ -457,11 +457,12 @@ html[data-theme="dark"] .paper-card.recent-card {
 .pro-method-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .pro-method-head .section-kicker { margin: 0; color: color-mix(in srgb, var(--sec) 60%, var(--ink)); }
 .pro-method-badge { padding: 2px 8px; border: 1px dashed color-mix(in srgb, var(--sec) 35%, var(--line-strong)); border-radius: 999px; background: color-mix(in srgb, var(--sec) 7%, var(--card)); color: color-mix(in srgb, var(--sec) 56%, var(--ink)); font-size: 0.62rem; font-weight: 600; }
-.pro-tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-.pro-tool-card { padding: 12px 13px; border: 1px solid color-mix(in srgb, var(--sec) 18%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--sec) 5%, var(--card)); }
-.pro-tool-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.pro-tool-abbr { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--sec) 14%, var(--card)); color: color-mix(in srgb, var(--sec) 62%, var(--ink)); font-family: var(--font-serif); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.04em; }
-.pro-tool-top strong { font-size: 0.79rem; line-height: 1.45; }
+/* 专业测评方法卡：卡片按内容宽度铺成单排，整排放不下才换到下一行；卡片内工具名称不换行 */
+.pro-tools-grid { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+.pro-tool-card { flex: 1 1 auto; min-width: 0; padding: 12px 13px; border: 1px solid color-mix(in srgb, var(--sec) 18%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--sec) 5%, var(--card)); }
+.pro-tool-top { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; }
+.pro-tool-abbr { display: inline-flex; align-items: center; flex-shrink: 0; padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--sec) 14%, var(--card)); color: color-mix(in srgb, var(--sec) 62%, var(--ink)); font-family: var(--font-serif); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.04em; }
+.pro-tool-top strong { font-size: clamp(0.67rem, 0.45vw + 0.45rem, 0.79rem); line-height: 1.45; white-space: nowrap; }
 .pro-tool-audience { display: inline-block; margin-top: 4px; color: var(--ink-3); font-size: 0.64rem; }
 .pro-tool-card p { margin: 5px 0 0; color: var(--ink-2); font-size: 0.72rem; line-height: 1.62; }
 .pro-method-notes { display: grid; gap: 9px; margin-top: 11px; }

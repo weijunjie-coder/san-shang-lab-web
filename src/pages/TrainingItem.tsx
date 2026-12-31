@@ -76,7 +76,8 @@ export default function TrainingItem() {
   };
 
   return (
-    <div className="train-item-page page-enter" style={{ '--sec': section.color, '--sec-soft': section.soft, '--sec-ring': section.ring } as CSSProperties}>
+    // 训练详情页头图复用对应测评详情页的手账背景图，路径按训练项 key（与测评 id 一致）区分
+    <div className="train-item-page page-enter" style={{ '--sec': section.color, '--sec-soft': section.soft, '--sec-ring': section.ring, '--hero-bg': `url('/assets/hero/${item.key}.webp')` } as CSSProperties}>
       <nav className="crumbs" aria-label="面包屑">
         <Link to="/train"><ArrowLeft size={15} /> 训练</Link>
         <ChevronRight size={14} />

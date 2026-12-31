@@ -5,6 +5,8 @@ import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Cloc
 import { AiError, generateAiQuestions } from '../lib/ai';
 import AssessmentGlyph from '../components/AssessmentGlyph';
 import { getAssessment, getQuotient, nextSetIndex, pickQuestions, planCount, QUOTIENT_BANKS, quotientBankKey, SECTION_MAP } from '../lib/data';
+// 性格与职业板块（大五人格 / DISC / 霍兰德）的图鉴入口配置
+import { getCareerAtlas } from '../data/career-atlas';
 import { displayRecordValue, formatTime } from '../lib/helpers';
 import { isModelReady, useModelConfig } from '../lib/modelConfig';
 import { clearDraft, getDraft, saveDraft, useApp } from '../lib/storage';
@@ -27,6 +29,8 @@ export default function AssessmentDetail() {
   const [aiError, setAiError] = useState('');
   const quotient = kind === 'quotient' && id ? getQuotient(id) : undefined;
   const assess = kind === 'assess' && id ? getAssessment(id) : undefined;
+  // 当前测评如果配有职业/性格图鉴，就在理论依据下方展示和图鉴对应的入口卡片
+  const careerAtlas = kind === 'assess' ? getCareerAtlas(id) : undefined;
   const meta = quotient || assess;
   const variants = quotient?.variants || [];
   const [variantKey, setVariantKey] = useState<string>(() => {
@@ -256,6 +260,17 @@ export default function AssessmentDetail() {
               <div>
                 <p className="section-kicker">16 型人格图鉴</p>
                 <h2>看看不同的人如何感知与选择</h2>
+              </div>
+              <span className="text-link">浏览图鉴 <ArrowRight size={16} /></span>
+            </Link>
+          )}
+
+          {kind === 'assess' && careerAtlas && (
+            // 大五人格 / DISC / 霍兰德：与 MBTI 相同的图鉴入口卡片，点进对应的分类图鉴页
+            <Link to={`/atlas/${careerAtlas.id}`} className="paper-card types-entry">
+              <div>
+                <p className="section-kicker">{careerAtlas.entryKicker}</p>
+                <h2>{careerAtlas.entrySubtitle}</h2>
               </div>
               <span className="text-link">浏览图鉴 <ArrowRight size={16} /></span>
             </Link>

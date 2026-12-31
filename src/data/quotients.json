@@ -512,8 +512,8 @@
     "variants": [
       {
         "key": "eis",
-        "name": "EIS 风格自评（简化模拟）",
-        "tool": "Schutte EIS 结构参考（非官方）",
+        "name": "EIS 风格自评",
+        "tool": "Schutte EIS 结构参考",
         "audience": "自评问卷",
         "description": "按 EIS 自陈式结构，从情绪觉察、情绪调节、共情理解与关系处理四个维度自评日常情绪反应；每套 32 道自行编写的简化题（精简 12 / 详尽 32），非 EIS 官方原题。",
         "questionType": "likert",
@@ -556,8 +556,8 @@
       },
       {
         "key": "msceit",
-        "name": "MSCEIT 情景模拟（非官方）",
-        "tool": "MSCEIT 结构参考（非官方情景题）",
+        "name": "MSCEIT 情景模拟",
+        "tool": "MSCEIT 结构参考",
         "audience": "情景能力题",
         "description": "按 MSCEIT 能力测验思路自行编写的关系与压力情境四选一题，每套 32 题（精简 12 / 详尽 32），非 MSCEIT 官方原题，也无官方能力常模；答对率仅作趣味参考。",
         "questionType": "choice",
@@ -783,8 +783,8 @@
     "variants": [
       {
         "key": "self",
-        "name": "理财观念自评（简化）",
-        "tool": "个人金融素养量表结构参考（非官方）",
+        "name": "理财观念自评",
+        "tool": "个人金融素养量表结构参考",
         "audience": "自评问卷",
         "description": "围绕收支规划、消费决策、风险认知与财富增值四个维度，自评日常理财观念与习惯，共 24 题（精简 12 / 详尽 24）。",
         "questionType": "likert",
@@ -827,8 +827,8 @@
       },
       {
         "key": "test",
-        "name": "财经知识测验（模拟）",
-        "tool": "中国公民财经素养测验结构参考（非官方）",
+        "name": "财经知识测验",
+        "tool": "中国公民财经素养测验结构参考",
         "audience": "客观选择题",
         "description": "依据公民财经素养的知识与风险框架，覆盖复利、通胀、分散投资、借贷成本、保险与防骗等基础财经知识，每套 32 道四选一题（精简 12 / 详尽 32）。",
         "questionType": "choice",

@@ -18,6 +18,8 @@ import Me from './pages/Me';
 import Trend from './pages/Trend';
 import Daily from './pages/Daily';
 import MbtiTypes from './pages/MbtiTypes';
+// 性格与职业板块的通用图鉴页（大五人格 / DISC / 霍兰德共用）
+import CareerAtlas from './pages/CareerAtlas';
 import Builder from './pages/Builder';
 import PaperRun from './pages/PaperRun';
 import PaperResult from './pages/PaperResult';
@@ -71,6 +73,8 @@ export default function App() {
             <Route path="/trend" element={<Trend />} />
             <Route path="/daily" element={<Daily />} />
             <Route path="/types" element={<MbtiTypes />} />
+            {/* 大五人格 / DISC / 霍兰德图鉴：/atlas/bigfive、/atlas/disc、/atlas/holland */}
+            <Route path="/atlas/:id" element={<CareerAtlas />} />
             <Route path="/builder" element={<Builder />} />
             <Route path="/model" element={<ModelConfigPage />} />
             <Route path="/fortune" element={<Fortune />} />
